@@ -18,10 +18,10 @@ final class WardrobeViewModel {
     private(set) var lastAddedGarment: Garment?
 
     init(
-        store: any GarmentStoring = InMemoryGarmentStore(),
+        store: (any GarmentStoring)? = nil,
         processor: any GarmentProcessing = MockGarmentProcessingService()
     ) {
-        self.store = store
+        self.store = store ?? InMemoryGarmentStore()
         self.processor = processor
     }
 

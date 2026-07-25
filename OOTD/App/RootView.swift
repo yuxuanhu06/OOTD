@@ -6,8 +6,13 @@ import SwiftUI
 /// state (a capture that is still being processed, for instance).
 struct RootView: View {
     @State private var selection: OOTDTab = .wardrobe
-    @State private var wardrobeViewModel = WardrobeViewModel()
-    @State private var stylingViewModel = StylingViewModel()
+    @State private var wardrobeViewModel: WardrobeViewModel
+    @State private var stylingViewModel: StylingViewModel
+
+    init() {
+        _wardrobeViewModel = State(initialValue: WardrobeViewModel())
+        _stylingViewModel = State(initialValue: StylingViewModel())
+    }
 
     var body: some View {
         ZStack {

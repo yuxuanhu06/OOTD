@@ -16,8 +16,8 @@ protocol GarmentStoring: AnyObject {
 final class InMemoryGarmentStore: GarmentStoring {
     private(set) var garments: [Garment]
 
-    init(garments: [Garment] = InMemoryGarmentStore.sampleCloset) {
-        self.garments = garments
+    init(garments: [Garment]? = nil) {
+        self.garments = garments ?? Self.makeSampleCloset()
     }
 
     func garments(in category: GarmentCategory) -> [Garment] {
@@ -39,7 +39,10 @@ extension InMemoryGarmentStore {
     /// Placeholder closet so the layout has something to show before the first
     /// photo is captured. Items have no image, so thumbnails fall back to the
     /// category glyph.
-    static var sampleCloset: [Garment] {
+    ///
+    /// `nonisolated` so it can seed the store from default initializers without
+    /// hopping onto the main actor first.
+    nonisolated static func makeSampleCloset() -> [Garment] {
         let counts: [GarmentCategory: Int] = [
             .shirts: 5,
             .shortSleeve: 4,
