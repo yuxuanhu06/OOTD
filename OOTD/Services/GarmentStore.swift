@@ -21,7 +21,7 @@ final class InMemoryGarmentStore: GarmentStoring {
     }
 
     func garments(in category: GarmentCategory) -> [Garment] {
-        garments
+        self.garments
             .filter { $0.category == category }
             .sorted { $0.createdAt > $1.createdAt }
     }
