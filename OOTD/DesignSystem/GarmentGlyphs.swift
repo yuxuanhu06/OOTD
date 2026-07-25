@@ -8,54 +8,52 @@ import SwiftUI
 struct ClosetGlyph: UnitCanvasShape {
     func draw(into path: inout Path) {
         path.addRoundedRect(
-            in: CGRect(x: 14, y: 8, width: 72, height: 82),
+            in: CGRect(x: 14, y: 8, width: 72, height: 78),
             cornerSize: CGSize(width: 8, height: 8)
         )
 
         path.move(to: CGPoint(x: 50, y: 8))
-        path.addLine(to: CGPoint(x: 50, y: 90))
+        path.addLine(to: CGPoint(x: 50, y: 86))
 
-        path.move(to: CGPoint(x: 43, y: 44))
-        path.addLine(to: CGPoint(x: 43, y: 58))
-        path.move(to: CGPoint(x: 57, y: 44))
-        path.addLine(to: CGPoint(x: 57, y: 58))
+        // Door handles, kept clear of the centre line so they stay legible at 26pt.
+        path.move(to: CGPoint(x: 37, y: 45))
+        path.addLine(to: CGPoint(x: 37, y: 57))
+        path.move(to: CGPoint(x: 63, y: 45))
+        path.addLine(to: CGPoint(x: 63, y: 57))
 
-        path.move(to: CGPoint(x: 24, y: 90))
-        path.addLine(to: CGPoint(x: 24, y: 98))
-        path.move(to: CGPoint(x: 76, y: 90))
-        path.addLine(to: CGPoint(x: 76, y: 98))
+        path.move(to: CGPoint(x: 26, y: 86))
+        path.addLine(to: CGPoint(x: 26, y: 95))
+        path.move(to: CGPoint(x: 74, y: 86))
+        path.addLine(to: CGPoint(x: 74, y: 95))
     }
 }
 
 /// Women's top: the second tab.
 struct WomensTopGlyph: UnitCanvasShape {
     func draw(into path: inout Path) {
-        path.move(to: CGPoint(x: 34, y: 16))
+        path.move(to: CGPoint(x: 35, y: 18))
+        path.addQuadCurve(to: CGPoint(x: 65, y: 18), control: CGPoint(x: 50, y: 36))
+        path.addLine(to: CGPoint(x: 78, y: 24))
+        path.addLine(to: CGPoint(x: 88, y: 45))
+        path.addLine(to: CGPoint(x: 74, y: 51))
+        // Cinched waist flaring into the hem.
         path.addCurve(
-            to: CGPoint(x: 66, y: 16),
-            control1: CGPoint(x: 42, y: 34),
-            control2: CGPoint(x: 58, y: 34)
+            to: CGPoint(x: 80, y: 86),
+            control1: CGPoint(x: 66, y: 61),
+            control2: CGPoint(x: 70, y: 76)
         )
-        path.addLine(to: CGPoint(x: 84, y: 26))
         path.addCurve(
-            to: CGPoint(x: 90, y: 48),
-            control1: CGPoint(x: 90, y: 32),
-            control2: CGPoint(x: 92, y: 41)
+            to: CGPoint(x: 20, y: 86),
+            control1: CGPoint(x: 62, y: 94),
+            control2: CGPoint(x: 38, y: 94)
         )
-        path.addLine(to: CGPoint(x: 74, y: 54))
-        path.addLine(to: CGPoint(x: 78, y: 86))
         path.addCurve(
-            to: CGPoint(x: 22, y: 86),
-            control1: CGPoint(x: 60, y: 93),
-            control2: CGPoint(x: 40, y: 93)
+            to: CGPoint(x: 26, y: 51),
+            control1: CGPoint(x: 30, y: 76),
+            control2: CGPoint(x: 34, y: 61)
         )
-        path.addLine(to: CGPoint(x: 26, y: 54))
-        path.addLine(to: CGPoint(x: 10, y: 48))
-        path.addCurve(
-            to: CGPoint(x: 16, y: 26),
-            control1: CGPoint(x: 8, y: 41),
-            control2: CGPoint(x: 10, y: 32)
-        )
+        path.addLine(to: CGPoint(x: 12, y: 45))
+        path.addLine(to: CGPoint(x: 22, y: 24))
         path.closeSubpath()
     }
 }
@@ -105,68 +103,60 @@ struct ShortSleeveGlyph: UnitCanvasShape {
 /// Pullover hoodie: long sleeves, hood, kangaroo pocket.
 struct PulloverHoodieGlyph: UnitCanvasShape {
     func draw(into path: inout Path) {
-        path.move(to: CGPoint(x: 36, y: 24))
-        path.addLine(to: CGPoint(x: 20, y: 30))
-        path.addLine(to: CGPoint(x: 10, y: 60))
-        path.addLine(to: CGPoint(x: 25, y: 66))
-        path.addLine(to: CGPoint(x: 25, y: 92))
-        path.addLine(to: CGPoint(x: 75, y: 92))
-        path.addLine(to: CGPoint(x: 75, y: 66))
-        path.addLine(to: CGPoint(x: 90, y: 60))
-        path.addLine(to: CGPoint(x: 80, y: 30))
-        path.addLine(to: CGPoint(x: 64, y: 24))
+        path.move(to: CGPoint(x: 36, y: 27))
+        path.addLine(to: CGPoint(x: 20, y: 33))
+        path.addLine(to: CGPoint(x: 10, y: 61))
+        path.addLine(to: CGPoint(x: 25, y: 67))
+        path.addLine(to: CGPoint(x: 25, y: 90))
+        path.addLine(to: CGPoint(x: 75, y: 90))
+        path.addLine(to: CGPoint(x: 75, y: 67))
+        path.addLine(to: CGPoint(x: 90, y: 61))
+        path.addLine(to: CGPoint(x: 80, y: 33))
+        path.addLine(to: CGPoint(x: 64, y: 27))
         path.closeSubpath()
 
         // Hood
-        path.move(to: CGPoint(x: 36, y: 24))
+        path.move(to: CGPoint(x: 36, y: 27))
         path.addCurve(
-            to: CGPoint(x: 64, y: 24),
-            control1: CGPoint(x: 38, y: 4),
-            control2: CGPoint(x: 62, y: 4)
+            to: CGPoint(x: 64, y: 27),
+            control1: CGPoint(x: 37, y: 4),
+            control2: CGPoint(x: 63, y: 4)
         )
 
-        // Neckline
-        path.move(to: CGPoint(x: 39, y: 25))
-        path.addQuadCurve(to: CGPoint(x: 61, y: 25), control: CGPoint(x: 50, y: 40))
-
         // Kangaroo pocket
-        path.move(to: CGPoint(x: 32, y: 68))
-        path.addLine(to: CGPoint(x: 32, y: 80))
-        path.addLine(to: CGPoint(x: 68, y: 80))
-        path.addLine(to: CGPoint(x: 68, y: 68))
+        path.move(to: CGPoint(x: 33, y: 64))
+        path.addLine(to: CGPoint(x: 33, y: 76))
+        path.addLine(to: CGPoint(x: 67, y: 76))
+        path.addLine(to: CGPoint(x: 67, y: 64))
     }
 }
 
 /// Zip-up hoodie: same body, hood, and a full-length centre zipper.
 struct ZipHoodieGlyph: UnitCanvasShape {
     func draw(into path: inout Path) {
-        path.move(to: CGPoint(x: 36, y: 24))
-        path.addLine(to: CGPoint(x: 20, y: 30))
-        path.addLine(to: CGPoint(x: 10, y: 60))
-        path.addLine(to: CGPoint(x: 25, y: 66))
-        path.addLine(to: CGPoint(x: 25, y: 92))
-        path.addLine(to: CGPoint(x: 75, y: 92))
-        path.addLine(to: CGPoint(x: 75, y: 66))
-        path.addLine(to: CGPoint(x: 90, y: 60))
-        path.addLine(to: CGPoint(x: 80, y: 30))
-        path.addLine(to: CGPoint(x: 64, y: 24))
+        path.move(to: CGPoint(x: 36, y: 27))
+        path.addLine(to: CGPoint(x: 20, y: 33))
+        path.addLine(to: CGPoint(x: 10, y: 61))
+        path.addLine(to: CGPoint(x: 25, y: 67))
+        path.addLine(to: CGPoint(x: 25, y: 90))
+        path.addLine(to: CGPoint(x: 75, y: 90))
+        path.addLine(to: CGPoint(x: 75, y: 67))
+        path.addLine(to: CGPoint(x: 90, y: 61))
+        path.addLine(to: CGPoint(x: 80, y: 33))
+        path.addLine(to: CGPoint(x: 64, y: 27))
         path.closeSubpath()
 
         // Hood
-        path.move(to: CGPoint(x: 36, y: 24))
+        path.move(to: CGPoint(x: 36, y: 27))
         path.addCurve(
-            to: CGPoint(x: 64, y: 24),
-            control1: CGPoint(x: 38, y: 4),
-            control2: CGPoint(x: 62, y: 4)
+            to: CGPoint(x: 64, y: 27),
+            control1: CGPoint(x: 37, y: 4),
+            control2: CGPoint(x: 63, y: 4)
         )
 
-        // Zipper
-        path.move(to: CGPoint(x: 50, y: 26))
-        path.addLine(to: CGPoint(x: 50, y: 92))
-        path.addRoundedRect(
-            in: CGRect(x: 46, y: 58, width: 8, height: 11),
-            cornerSize: CGSize(width: 3, height: 3)
-        )
+        // Full-length zipper
+        path.move(to: CGPoint(x: 50, y: 29))
+        path.addLine(to: CGPoint(x: 50, y: 90))
     }
 }
 

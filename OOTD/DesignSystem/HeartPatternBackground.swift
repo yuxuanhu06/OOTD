@@ -43,7 +43,7 @@ struct HeartShape: Shape {
 /// White wallpaper sprinkled with tiny light-pink hearts, used by the closet page.
 struct HeartPatternBackground: View {
     var heartSize: CGFloat = 13
-    var spacing: CGFloat = 46
+    var spacing: CGFloat = 42
     var tint: Color = Theme.heart
 
     var body: some View {

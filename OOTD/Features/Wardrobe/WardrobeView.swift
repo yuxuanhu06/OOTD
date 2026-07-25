@@ -96,6 +96,7 @@ struct WardrobeView: View {
         .scrollIndicators(.hidden)
     }
 
+    @MainActor
     private func load(_ item: PhotosPickerItem) async {
         defer { pickedPhoto = nil }
 
