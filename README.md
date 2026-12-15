@@ -1,6 +1,14 @@
 # OOTD
 
-A native SwiftUI closet app in a pink-and-white theme. This repository holds the app's foundation: the design system, the custom bottom tab bar, the closet page, and a placeholder styling page.
+I have a lot of clothes, and I like pretty much all of them. Most of them live folded up in my closet, though, so when I'm getting dressed in a hurry I just grab whatever's on top. Some pieces I forget I even own. I end up wearing the same few things over and over while the rest just sit there.
+
+So I'm building a closet app to fix that. It's a SwiftUI app with two pages.
+
+**Closet.** I take a photo of each piece. The app cuts it out of the background and puts it in the right category, like zip hoodies, pants or skirts. Each category is a row I can swipe through, so I can see every pair of jeans I own at once instead of digging through a pile.
+
+**Styling.** Every day it checks the weather and the kind of style I prefer, then looks through recent outfit bloggers, fashion photos and so on for ideas. It only picks looks I can actually put together from my closet, using the same pieces or something close. I get three outfits option per day, and each one shows a small picture of the look it was based on at the corner. If I like one, I tap like, and it learns from that so gradually future picks fit my taste better.
+
+Right now this repo has: the design system, the custom tab bar, the Closet page, and I'm still working on the Styling page.
 
 ## Requirements
 
