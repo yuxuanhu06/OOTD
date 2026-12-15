@@ -10,7 +10,7 @@ templates:
   - "a photo of a {}"
   - "a product photo of a {}"
 
-parents: [top, outerwear, bottom, one-piece]
+parents: [top, outerwear, bottom, one-piece, accessory]
 
 categories:
   - name: short sleeve
@@ -23,7 +23,7 @@ categories:
     parent: top
     prompts: ["pullover hoodie"]
   - name: zip-up hoodie
-    parent: top
+    parent: outerwear
     prompts: ["zip-up hoodie"]
   - name: pants
     parent: bottom
@@ -37,6 +37,15 @@ categories:
   - name: dress
     parent: one-piece
     prompts: ["dress"]
+  - name: accessories
+    parent: accessory
+    prompts: ["fashion accessory", "bag", "hat", "cap", "scarf", "belt"]
+
+# Exact existing labels used by the garment probability rules.
+groups:
+  one_piece: [dress]
+  bottom: [pants, shorts, skirt]
+  upper_body: [short sleeve, long sleeve, pullover hoodie, zip-up hoodie]
 
 # Attribute questions, each answered by a softmax over its own options.
 # `applies_to` lists parent categories; for other parents the attribute is null.

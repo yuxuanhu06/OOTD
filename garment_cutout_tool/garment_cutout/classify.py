@@ -10,6 +10,7 @@ from PIL import Image
 
 from .config import Labels, option_key
 from .models import ModelRegistry
+from .quality import adjust_probabilities
 
 
 def composite_on_background(rgba: np.ndarray, background_rgb: list[int]) -> Image.Image:
@@ -66,13 +67,22 @@ class FashionClipClassifier:
         scale = float(model.logit_scale.exp())
         return _softmax(scale * text @ image_emb)
 
-    def classify(self, rgba: np.ndarray) -> dict[str, Any]:
+    def classify(
+        self, rgba: np.ndarray, *, detector_label: str | None = None, upper_body: bool = False,
+        diagnostics: list[str] | None = None,
+    ) -> dict[str, Any]:
         image = composite_on_background(rgba, self.cfg["background_rgb"])
         image_emb = self._image_embedding(image)
 
         categories = self.labels.categories
         probs = self._probs(image_emb, [c.prompts for c in categories])
-        order = np.argsort(-probs)
+        prior = self.cfg["detector_prior_factor"] if detector_label in self.cfg["detector_prior_labels"] else None
+        probs, adjustments, reason = adjust_probabilities(
+            probs, tuple(c.name for c in categories), self.labels.groups, prior, upper_body,
+        )
+        if reason is not None and diagnostics is not None:
+            diagnostics.append(reason)
+        order = np.argsort(-probs, kind="stable")
         top = categories[order[0]]
         top3 = [{"label": categories[i].name, "prob": round(float(probs[i]), 4)} for i in order[: self.cfg["top_k"]]]
 
@@ -94,6 +104,7 @@ class FashionClipClassifier:
             "top3": top3,
             "attributes": attributes,
             "low_confidence": self._low_confidence(top.name, float(probs[order[0]]), attribute_probs),
+            "adjustments": adjustments,
         }
 
     def _low_confidence(self, label: str, top1: float, attribute_probs: dict[str, dict[str, float]]) -> bool:

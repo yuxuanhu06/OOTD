@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 import torch
 from PIL import Image
-from torchvision.ops import nms
-
+from .detection_policy import filter_candidates
 from .models import ModelRegistry
+from .quality import box_area, intersection_area
 
 
 @dataclass
@@ -25,18 +25,21 @@ class Detection:
 class DetectionResult:
     garments: list[Detection]
     persons: list[Detection]
-    used_retry: bool = False
-    used_fallback: bool = False
+    trace: list[dict[str, Any]] = field(default_factory=list)
 
 
-def box_area(box: np.ndarray) -> float:
-    return float(max(0.0, box[2] - box[0]) * max(0.0, box[3] - box[1]))
+def describe(det: Detection) -> dict[str, Any]:
+    return {
+        "label": det.label, "score": det.score if np.isfinite(det.score) else None,
+        "box": [float(x) if np.isfinite(x) else None for x in det.box], "source": det.source,
+    }
 
 
-def intersection_area(a: np.ndarray, b: np.ndarray) -> float:
-    w = min(a[2], b[2]) - max(a[0], b[0])
-    h = min(a[3], b[3]) - max(a[1], b[1])
-    return float(max(0.0, w) * max(0.0, h))
+def log_detection(trace: list[dict[str, Any]], det: Detection, reason: str, other: Detection | None = None) -> None:
+    event = {**describe(det), "reason": reason}
+    if other is not None:
+        event["related_detection"] = describe(other)
+    trace.append(event)
 
 
 def is_worn(garment: Detection, persons: list[Detection], min_overlap: float) -> bool:
@@ -69,12 +72,14 @@ class GroundingDinoDetector:
     def __init__(self, registry: ModelRegistry, cfg: dict[str, Any]):
         self.registry = registry
         self.cfg = cfg
-        self.query_terms = [t.strip().lower() for t in cfg["query"]]
-        self.person_label = cfg["person_label"].lower()
-        self._last_raw: tuple[np.ndarray, np.ndarray] | None = None
+        self.person_label = cfg["person_label"].strip().lower()
+        accessories = [t.strip().lower() for t in cfg["accessory_phrases"]]
+        self.accessory_phrases = frozenset(accessories)
+        terms = [t.strip().lower() for t in cfg["query"]] + accessories + [self.person_label]
+        self.query_terms = list(dict.fromkeys(terms))
 
     def _raw(self, image: Image.Image) -> tuple[np.ndarray, np.ndarray]:
-        """Per-query (box_xyxy, phrase_probs) for the whole query set, cached per image."""
+        """Per-query (box_xyxy, phrase_probs), from a single forward pass."""
         processor, model = self.registry.detector()
         text = " . ".join(self.query_terms) + " ."
         inputs = processor(images=image, text=text, return_tensors="pt").to(self.registry.device)
@@ -96,52 +101,49 @@ class GroundingDinoDetector:
         boxes = np.clip(boxes, 0, [w, h, w, h])
         return boxes, phrase_probs
 
-    def _select(self, image: Image.Image, boxes: np.ndarray, phrase_probs: np.ndarray, box_threshold: float) -> DetectionResult:
+    def _select(self, image: Image.Image, boxes: np.ndarray, phrase_probs: np.ndarray, *, debug: bool) -> DetectionResult:
         cfg = self.cfg
-        text_threshold = min(cfg["text_threshold"], box_threshold)
         scores = phrase_probs.max(axis=1)
         best = phrase_probs.argmax(axis=1)
         image_area = float(image.size[0] * image.size[1])
 
-        garments, persons = [], []
-        for i in np.nonzero(scores > box_threshold)[0]:
-            if phrase_probs[i, best[i]] <= text_threshold:
-                continue
+        candidates, persons, trace = [], [], []
+
+        def log(det: Detection, reason: str, other: Detection | None = None) -> None:
+            if debug:
+                log_detection(trace, det, reason, other)
+
+        indices = range(len(scores)) if debug else np.flatnonzero(scores > cfg["box_threshold"])
+        for i in indices:
             det = Detection(box=boxes[i].copy(), label=self.query_terms[best[i]], score=float(scores[i]), source="grounding_dino")
-            if det.label == self.person_label:
+            if not np.isfinite(det.score) or not np.isfinite(det.box).all() or box_area(det.box) <= 0:
+                log(det, "invalid_box_or_score")
+            elif det.score <= cfg["box_threshold"]:
+                log(det, "box_threshold")
+            elif phrase_probs[i, best[i]] <= cfg["text_threshold"]:
+                log(det, "text_threshold")
+            elif det.label == self.person_label:
                 persons.append(det)
-            elif box_area(det.box) / image_area >= cfg["min_box_area_frac"]:
-                garments.append(det)
+            elif det.label not in self.accessory_phrases and box_area(det.box) / image_area < cfg["min_box_area_frac"]:
+                log(det, "min_box_area")
+            else:
+                candidates.append(det)
 
-        garments = _nms(garments, cfg["nms_iou"])
-        persons = _nms(persons, cfg["nms_iou"])
-        return DetectionResult(garments=garments[: cfg["max_items"]], persons=persons)
+        garments = filter_candidates(candidates, self.accessory_phrases, cfg["nms_iou"], cfg["accessory_nms_match_ratio"], log)
+        persons = filter_candidates(persons, frozenset(), cfg["nms_iou"], cfg["accessory_nms_match_ratio"], log)
+        return DetectionResult(garments, persons, trace)
 
-    def detect(self, image: Image.Image) -> DetectionResult:
+    def detect(self, image: Image.Image, *, debug: bool = False) -> DetectionResult:
         boxes, phrase_probs = self._raw(image)
-        result = self._select(image, boxes, phrase_probs, self.cfg["box_threshold"])
-        if not result.garments:
-            result = self._select(image, boxes, phrase_probs, self.cfg["retry_box_threshold"])
-            result.used_retry = True
-        return result
-
-
-def _nms(dets: list[Detection], iou: float) -> list[Detection]:
-    if not dets:
-        return []
-    boxes = torch.tensor(np.stack([d.box for d in dets]), dtype=torch.float32)
-    scores = torch.tensor([d.score for d in dets], dtype=torch.float32)
-    keep = nms(boxes, scores, iou).tolist()  # sorted by score, descending
-    return [dets[i] for i in keep]
+        return self._select(image, boxes, phrase_probs, debug=debug)
 
 
 class SegformerFallback:
     """Clothes parser used only when Grounding DINO finds no garment."""
 
-    def __init__(self, registry: ModelRegistry, cfg: dict[str, Any], max_items: int):
+    def __init__(self, registry: ModelRegistry, cfg: dict[str, Any]):
         self.registry = registry
         self.cfg = cfg
-        self.max_items = max_items
 
     def detect(self, image: Image.Image) -> list[Detection]:
         processor, model = self.registry.fallback_parser()
@@ -166,4 +168,4 @@ class SegformerFallback:
             score = float(probs[label_to_id[name]][mask].mean())
             dets.append(Detection(box=box, label=name, score=score, source="segformer"))
         dets.sort(key=lambda d: d.score, reverse=True)
-        return dets[: self.max_items]
+        return dets

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -15,9 +16,10 @@ from . import maskops
 from .classify import FashionClipClassifier
 from .color import dominant_color
 from .config import ConfigError, Labels
-from .detect import Detection, GroundingDinoDetector, SegformerFallback, is_worn
+from .detect import Detection, GroundingDinoDetector, SegformerFallback, describe, is_worn, log_detection
 from .io_utils import InputError, load_image, resize_longest_side, save_rgba_png, write_json
 from .models import DeviceError, ModelLoadError, ModelRegistry, quiet_transformers, resolve_device
+from .quality import contained_masks, containment_pairs, is_upper_body
 from .segment import BiRefNetRefiner, SamSegmenter
 
 EXIT_OK = 0
@@ -34,6 +36,7 @@ class RunOptions:
     refine: bool = False
     max_items: int = 5
     debug: bool = False
+    inference_max_side: int | None = None
 
 
 @dataclass
@@ -58,7 +61,10 @@ def empty_result(source: Path) -> dict[str, Any]:
 
 
 def _clear_previous_outputs(out_dir: Path) -> None:
-    for pattern in ("item_*.png", "debug_boxes.jpg", "debug_masks.jpg"):
+    for pattern in (
+        "item_*.png", "debug_boxes.jpg", "debug_masks.jpg", "debug_refinement.jpg",
+        "debug_instance_*.png", "debug_detections.json",
+    ):
         for path in out_dir.glob(pattern):
             path.unlink()
 
@@ -118,85 +124,123 @@ def _run(
     quiet_transformers()
     registry = ModelRegistry(settings["models"], device)
 
-    detect_cfg = {**settings["detect"], "max_items": options.max_items}
+    detect_cfg = settings["detect"]
     detector = GroundingDinoDetector(registry, detect_cfg)
     segmenter = SamSegmenter(registry, settings["segment"])
     refiner = BiRefNetRefiner(registry, settings["refine"], settings["maskops"]["reference_side_px"])
     classifier = FashionClipClassifier(registry, labels, settings["classify"])
 
-    load_start = time.perf_counter()
-    registry.detector()
-    registry.segmenter()
-    registry.classifier()
-    if options.refine:
-        registry.refiner()
-    output.model_load_sec = time.perf_counter() - load_start
+    def load_model(loader: Callable[[], Any]) -> None:
+        start = time.perf_counter()
+        try:
+            loader()
+        finally:
+            output.model_load_sec += time.perf_counter() - start
 
-    inference_image = resize_longest_side(image, settings["inference_max_side_px"])
+    max_side = options.inference_max_side
+    if max_side is None:
+        max_side = settings.get("inference_max_side", settings.get("inference_max_side_px"))
+    if type(max_side) is not int or max_side < 1:
+        raise ConfigError("inference_max_side must be a positive integer")
+    inference_image = resize_longest_side(image, max_side)
 
+    load_model(registry.detector)
     with _Timer(timing, "detect"):
-        detections = detector.detect(inference_image)
-        garments: list[Detection] = detections.garments
-        if detections.used_retry and garments:
-            output.notes.append("found garments only at the retry threshold")
-        if not garments:
-            garments = SegformerFallback(registry, settings["fallback"], options.max_items).detect(inference_image)
-            if garments:
-                output.notes.append("used SegFormer fallback")
+        detections = detector.detect(inference_image, debug=options.debug)
+    garments = detections.garments
+    trace = detections.trace
+
+    def record(det: Detection, reason: str, other: Detection | None = None) -> None:
+        if options.debug:
+            log_detection(trace, det, reason, other)
+
+    if not garments:
+        load_model(registry.fallback_parser)
+        with _Timer(timing, "detect"):
+            garments = SegformerFallback(registry, settings["fallback"]).detect(inference_image)
+        if garments:
+            output.notes.append("used SegFormer fallback")
 
     if not garments:
         result.update(status="no_garment_found", worn_by_person=False)
         if options.debug:
-            _write_debug(out_dir, inference_image, [], detections.persons, [], settings)
+            _write_debug(out_dir, inference_image, detections.persons, [], trace, settings)
         return
 
-    result["worn_by_person"] = any(
-        is_worn(g, detections.persons, settings["detect"]["worn_min_overlap"]) for g in garments
-    )
-
+    boxes = [g.box for g in garments]
+    pairs = containment_pairs(boxes, detect_cfg["containment_box_ratio"])
+    for small, large in pairs:
+        record(garments[small], "containment_box_candidate", garments[large])
+    load_model(registry.segmenter)
     with _Timer(timing, "segment"):
-        masks = segmenter.segment(inference_image, [g.box for g in garments])
+        sam_masks = segmenter.segment(inference_image, boxes)
+        if len(sam_masks) != len(garments):
+            raise RuntimeError("SAM returned a different number of masks than garment boxes")
+        suppressed = contained_masks(sam_masks, pairs, detect_cfg["containment_mask_ratio"])
 
-    refine_used = [False] * len(masks)
-    if options.refine:
-        with _Timer(timing, "refine"):
-            for i, (det, mask) in enumerate(zip(garments, masks)):
-                masks[i], refine_used[i] = refiner.refine(inference_image, det.box, mask)
-
+    person_boxes = [person.box for person in detections.persons]
     full_rgb = np.asarray(image)
-    kept: list[tuple[Detection, np.ndarray]] = []
-    with _Timer(timing, "segment"):
-        cutouts = []
-        for det, mask, used in zip(garments, masks, refine_used):
+    kept = []
+    items = []
+    refiner_loaded = classifier_loaded = False
+    for i, (det, sam_mask) in enumerate(zip(garments, sam_masks)):
+        if i in suppressed:
+            record(det, "containment_mask_suppressed", garments[suppressed[i]])
+            continue
+        if len(items) >= options.max_items:
+            record(det, "max_items")
+            continue
+        if not sam_mask.any():
+            record(det, "empty_sam_mask")
+            continue
+        worn = is_worn(det, detections.persons, detect_cfg["worn_min_overlap"])
+        upper = worn and is_upper_body(det.box, sam_mask, person_boxes, settings["classify"]["upper_body_cutoff"])
+        mask, used, reason = sam_mask, False, None
+        if options.refine:
+            if not worn and not refiner_loaded:
+                load_model(registry.refiner)
+                refiner_loaded = True
+            with _Timer(timing, "refine"):
+                mask, used, reason = refiner.refine(inference_image, det.box, sam_mask, worn=worn)
+        with _Timer(timing, "segment"):
             cleaned = maskops.clean_mask(mask, settings["maskops"])
             rgba = maskops.cutout(cleaned, full_rgb, settings["maskops"])
-            if rgba is not None:
-                cutouts.append((det, cleaned, rgba, used))
+        if rgba is None:
+            record(det, "empty_cleaned_mask")
+            continue
 
-    items = []
-    with _Timer(timing, "classify"):
-        for index, (det, cleaned, rgba, used) in enumerate(cutouts, start=1):
+        if not classifier_loaded:
+            load_model(registry.classifier)
+            classifier_loaded = True
+        with _Timer(timing, "classify"):
+            index = len(items) + 1
             file_name = f"item_{index}.png"
-            save_rgba_png(rgba, out_dir / file_name)
+            diagnostics: list[str] = []
+            classification = classifier.classify(rgba, detector_label=det.label, upper_body=upper, diagnostics=diagnostics)
+            for diagnostic in diagnostics:
+                output.notes.append(f"item {index}: {diagnostic}")
+                record(det, diagnostic)
             item = {
                 "index": index,
                 "file": file_name,
                 "detector_label": det.label,
                 "detector_score": round(det.score, 4),
+                **classification,
+                "dominant_color": dominant_color(rgba, settings["color"]),
+                "refine_used": used,
+                "refine_skipped_reason": reason,
             }
-            classification = classifier.classify(rgba)
-            low_confidence = classification.pop("low_confidence")
-            item.update(classification)
-            item["dominant_color"] = dominant_color(rgba, settings["color"])
-            item["refine_used"] = used
-            item["low_confidence"] = low_confidence
+            save_rgba_png(rgba, out_dir / file_name)
             items.append(item)
-            kept.append((det, cleaned))
+            result["worn_by_person"] |= worn
+            if options.debug:
+                kept.append((det, sam_mask, mask, cleaned))
+                record(det, "output")
 
     result["items"] = items
     result["status"] = "ok" if items else "no_garment_found"
     if options.debug:
-        _write_debug(out_dir, inference_image, [d for d, _ in kept], detections.persons, [m for _, m in kept], settings)
+        _write_debug(out_dir, inference_image, detections.persons, kept, trace, settings)
 
 
 _DEBUG_COLORS = [(237, 90, 139), (66, 135, 245), (46, 160, 67), (245, 166, 35), (155, 89, 182)]
@@ -205,9 +249,9 @@ _DEBUG_COLORS = [(237, 90, 139), (66, 135, 245), (46, 160, 67), (245, 166, 35), 
 def _write_debug(
     out_dir: Path,
     image: Image.Image,
-    garments: list[Detection],
     persons: list[Detection],
-    masks: list[np.ndarray],
+    kept: list[tuple[Detection, np.ndarray, np.ndarray, np.ndarray]],
+    trace: list[dict[str, Any]],
     settings: dict[str, Any],
 ) -> None:
     quality = [cv2.IMWRITE_JPEG_QUALITY, int(settings["debug"]["jpeg_quality"])]
@@ -216,15 +260,36 @@ def _write_debug(
     boxes_img = base.copy()
     for det in persons:
         _draw_box(boxes_img, det.box, f"person {det.score:.2f}", (160, 160, 160))
-    for i, det in enumerate(garments):
+    for i, (det, _, _, _) in enumerate(kept):
         _draw_box(boxes_img, det.box, f"{i + 1}: {det.label} {det.score:.2f}", _DEBUG_COLORS[i % len(_DEBUG_COLORS)])
-    cv2.imwrite(str(out_dir / "debug_boxes.jpg"), boxes_img, quality)
+    _write_jpeg(out_dir / "debug_boxes.jpg", boxes_img, quality)
+    _write_jpeg(out_dir / "debug_masks.jpg", _overlay(base, [entry[3] for entry in kept]), quality)
+    sam = _overlay(base, [entry[1] for entry in kept])
+    accepted = _overlay(base, [entry[2] for entry in kept])
+    for img, text in ((sam, "Original SAM"), (accepted, "Accepted mask before cleanup")):
+        cv2.putText(img, text, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
+    _write_jpeg(out_dir / "debug_refinement.jpg", np.hstack((sam, accepted)), quality)
 
-    masks_img = base.astype(np.float32)
+    instances = []
+    for i, (det, _, _, cleaned) in enumerate(kept, start=1):
+        mask_file = f"debug_instance_{i}.png"
+        Image.fromarray(cleaned.astype(np.uint8) * 255).save(out_dir / mask_file)
+        instances.append({**describe(det), "index": i, "mask": mask_file})
+    write_json({"inference_size": list(image.size), "instances": instances, "events": trace},
+               out_dir / "debug_detections.json")
+
+
+def _write_jpeg(path: Path, image: np.ndarray, quality: list[int]) -> None:
+    if not cv2.imwrite(str(path), image, quality):
+        raise OSError(f"Could not write debug image: {path}")
+
+
+def _overlay(base: np.ndarray, masks: list[np.ndarray]) -> np.ndarray:
+    img = base.astype(np.float32)
     for i, mask in enumerate(masks):
         r, g, b = _DEBUG_COLORS[i % len(_DEBUG_COLORS)]
-        masks_img[mask] = masks_img[mask] * 0.45 + np.array([b, g, r], dtype=np.float32) * 0.55
-    cv2.imwrite(str(out_dir / "debug_masks.jpg"), np.clip(masks_img, 0, 255).astype(np.uint8), quality)
+        img[mask] = img[mask] * 0.45 + np.array([b, g, r], dtype=np.float32) * 0.55
+    return np.clip(img, 0, 255).astype(np.uint8)
 
 
 def _draw_box(img: np.ndarray, box: np.ndarray, text: str, rgb: tuple[int, int, int]) -> None:

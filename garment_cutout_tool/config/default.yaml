@@ -3,7 +3,7 @@
 device: cpu                    # cpu | cuda | mps  (--device)
 supported_extensions: [.jpg, .jpeg, .png, .webp]
 min_input_side_px: 64          # shorter side below this is rejected
-inference_max_side_px: 1024    # images are downscaled to this longest side for all models
+inference_max_side: 1024       # cap on the shared inference image, before model-specific preprocessing
 
 # Hugging Face model ids, pinned to the revision that was verified for this tool.
 models:
@@ -24,12 +24,15 @@ models:
     revision: 584abc1e1d260e23c0fc627c5217a09b2b461046
 
 detect:
-  query: [hoodie, sweatshirt, jacket, coat, shirt, t-shirt, sweater, dress, skirt, pants, jeans, shorts, vest, person]
+  query: [hoodie, sweatshirt, jacket, coat, shirt, t-shirt, sweater, dress, skirt, pants, jeans, shorts, vest]
+  accessory_phrases: [bag, handbag, backpack, hat, cap, shoe, sneaker, belt, scarf, sunglasses, watch]
   person_label: person         # only used for worn_by_person, never cut out
-  box_threshold: 0.30
+  box_threshold: 0.25
   text_threshold: 0.25
-  retry_box_threshold: 0.20    # second pass when the first finds no garment
-  nms_iou: 0.6                 # class-agnostic NMS between garment boxes
+  nms_iou: 0.6                 # same-label garment NMS; guarded cross-class accessory NMS
+  accessory_nms_match_ratio: 0.80  # overlap must cover this share of BOTH boxes for an accessory veto
+  containment_box_ratio: 0.80
+  containment_mask_ratio: 0.70
   min_box_area_frac: 0.015     # garment boxes smaller than this share of the image are dropped
   max_items: 5                 # --max-items
   worn_min_overlap: 0.5        # person box covers >= this share of a garment box -> worn
@@ -48,9 +51,10 @@ refine:
   input_size_px: 1024
   mean: [0.485, 0.456, 0.406]
   std: [0.229, 0.224, 0.225]
-  sam_dilate_px: 15
+  sam_dilate_px: 5
   binarize_threshold: 0.5
-  min_iou_with_sam: 0.7        # below this the SAM mask is kept and refine_used is false
+  min_iou_with_sam: 0.85
+  max_sam_area_ratio: 1.10
 
 maskops:
   reference_side_px: 1024      # pixel sizes below are defined at this longest side and scaled
@@ -62,6 +66,9 @@ maskops:
 classify:
   top_k: 3
   background_rgb: [255, 255, 255]
+  detector_prior_labels: [shirt, t-shirt, sweater, hoodie, sweatshirt, jacket, coat]
+  detector_prior_factor: 0.30
+  upper_body_cutoff: 0.55
 
 color:
   k: 3
@@ -89,3 +96,7 @@ color:
 
 debug:
   jpeg_quality: 90
+
+evaluation:
+  box_match_iou: 0.50
+  excluded_truth_labels: [accessories]

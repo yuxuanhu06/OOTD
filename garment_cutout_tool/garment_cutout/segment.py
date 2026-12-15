@@ -9,8 +9,9 @@ import numpy as np
 import torch
 from PIL import Image
 
-from .maskops import iou, scaled_px
+from .maskops import scaled_px
 from .models import ModelRegistry
+from .quality import choose_refinement
 
 
 class Segmenter(Protocol):
@@ -52,16 +53,17 @@ class SamSegmenter:
                 input_boxes=inputs["input_boxes"],
                 multimask_output=self.cfg["multimask_output"],
             )
+        best = outputs.iou_scores[0].argmax(dim=1)
+        winning_masks = outputs.pred_masks[0, torch.arange(len(boxes), device=device), best]
         masks = processor.image_processor.post_process_masks(
-            outputs.pred_masks.cpu(), inputs["original_sizes"].cpu(), inputs["reshaped_input_sizes"].cpu()
-        )[0].numpy()  # (boxes, candidates, H, W) bool
-        best = outputs.iou_scores[0].float().cpu().numpy().argmax(axis=1)
+            winning_masks[None, :, None].cpu(), inputs["original_sizes"].cpu(), inputs["reshaped_input_sizes"].cpu()
+        )[0][:, 0].numpy()  # (boxes, H, W) bool
 
         w, h = image.size
         result = []
         for i, box in enumerate(boxes):
             limit = expand_box(box, self.cfg["box_clip_margin_frac"], w, h)
-            result.append(clip_mask_to_box(masks[i, best[i]].astype(bool), limit))
+            result.append(clip_mask_to_box(masks[i], limit))
         return result
 
 
@@ -82,13 +84,22 @@ class BiRefNetRefiner:
             pred = model(tensor.to(dtype))[-1].sigmoid()[0, 0].float().cpu().numpy()
         return cv2.resize(pred, crop.size, interpolation=cv2.INTER_LINEAR)
 
-    def refine(self, image: Image.Image, box: np.ndarray, sam_mask: np.ndarray) -> tuple[np.ndarray, bool]:
-        """Returns (mask, refine_used). Falls back to the SAM mask when they disagree."""
+    def refine(
+        self, image: Image.Image, box: np.ndarray, sam_mask: np.ndarray, *, worn: bool = False,
+    ) -> tuple[np.ndarray, bool, str | None]:
+        if sam_mask.shape != image.size[::-1] or sam_mask.ndim != 2:
+            raise ValueError("SAM mask and refinement image must share inference coordinates")
+        return choose_refinement(
+            sam_mask, lambda: self._candidate(image, box, sam_mask), worn=worn,
+            min_iou=self.cfg["min_iou_with_sam"], max_area_ratio=self.cfg["max_sam_area_ratio"],
+        )
+
+    def _candidate(self, image: Image.Image, box: np.ndarray, sam_mask: np.ndarray) -> np.ndarray:
         w, h = image.size
         crop_box = expand_box(box, self.cfg["crop_margin_frac"], w, h).round().astype(int)
         x0, y0, x1, y1 = crop_box.tolist()
-        if x1 - x0 < 2 or y1 - y0 < 2:
-            return sam_mask, False
+        if x1 - x0 < 2 or y1 - y0 < 2 or not sam_mask.any():
+            return np.zeros_like(sam_mask)
 
         alpha = np.zeros((h, w), dtype=np.float32)
         alpha[y0:y1, x0:x1] = self._alpha(image.crop((x0, y0, x1, y1)))
@@ -96,8 +107,4 @@ class BiRefNetRefiner:
         k = scaled_px(self.cfg["sam_dilate_px"], max(w, h), self.reference_side_px)
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1))
         allowed = cv2.dilate(sam_mask.astype(np.uint8), kernel) > 0
-        refined = (alpha * allowed) > self.cfg["binarize_threshold"]
-
-        if iou(refined, sam_mask) >= self.cfg["min_iou_with_sam"]:
-            return refined, True
-        return sam_mask, False
+        return (alpha * allowed) > self.cfg["binarize_threshold"]

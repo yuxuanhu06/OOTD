@@ -31,7 +31,11 @@ def build_parser(settings: dict) -> argparse.ArgumentParser:
         default=int(settings["detect"]["max_items"]),
         help="maximum number of garments to cut out (default: %(default)s)",
     )
-    parser.add_argument("--debug", action="store_true", help="also write debug_boxes.jpg and debug_masks.jpg")
+    parser.add_argument(
+        "--inference-max-side", type=int,
+        help="override the shared inference image's longest side (default: from config)",
+    )
+    parser.add_argument("--debug", action="store_true", help="write box and mask overlays and filtering diagnostics")
     return parser
 
 
@@ -64,9 +68,10 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_MODEL_ERROR
 
     args = build_parser(settings).parse_args(argv)
-    if args.max_items < 1:
+    if args.max_items < 1 or (args.inference_max_side is not None and args.inference_max_side < 1):
         result = empty_result(args.input)
-        result["error"] = "--max-items must be at least 1"
+        flag = "--max-items" if args.max_items < 1 else "--inference-max-side"
+        result["error"] = f"{flag} must be at least 1"
         out_dir = args.out / args.input.stem
         write_json(result, out_dir / "result.json")
         print(f"{args.input.name}: error - {result['error']}", file=sys.stderr)
@@ -77,7 +82,8 @@ def main(argv: list[str] | None = None) -> int:
         args.out,
         settings,
         labels,
-        RunOptions(device=args.device, refine=args.refine, max_items=args.max_items, debug=args.debug),
+        RunOptions(device=args.device, refine=args.refine, max_items=args.max_items, debug=args.debug,
+                   inference_max_side=args.inference_max_side),
     )
     line = summarize(output.result, output.out_dir, output.model_load_sec, output.notes)
     print(line, file=sys.stderr if output.exit_code else sys.stdout)

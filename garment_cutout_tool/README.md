@@ -31,6 +31,7 @@ python -m garment_cutout.cli photo.jpg                     # writes ./output/pho
 python -m garment_cutout.cli photo.jpg --out results --debug
 python -m garment_cutout.cli photo.jpg --refine            # BiRefNet edge refinement (slower)
 python -m garment_cutout.cli photo.jpg --max-items 3 --device cpu
+python -m garment_cutout.cli photo.jpg --inference-max-side 800 --debug
 ```
 
 | Option | Default | Meaning |
@@ -39,7 +40,8 @@ python -m garment_cutout.cli photo.jpg --max-items 3 --device cpu
 | `--device` | `cpu` | `cpu`, `cuda` or `mps` |
 | `--refine / --no-refine` | off | refine mask edges with BiRefNet_lite |
 | `--max-items N` | 5 | at most N garments per photo |
-| `--debug` | off | also write `debug_boxes.jpg` and `debug_masks.jpg` |
+| `--inference-max-side N` | config | override the shared inference image's longest side before model preprocessing |
+| `--debug` | off | save box and mask overlays, refinement comparisons, raw instance masks and filtering diagnostics |
 
 Input: one `.jpg`, `.jpeg`, `.png` or `.webp` file, at least 64 px on the shorter side.
 A one-line summary is printed at the end. Exit code is 0 on success (including
@@ -54,6 +56,9 @@ output/photo/
   result.json
   debug_boxes.jpg   # --debug only
   debug_masks.jpg   # --debug only
+  debug_refinement.jpg  # original SAM vs. accepted pre-cleanup masks
+  debug_instance_1.png  # binary mask on full inference canvas
+  debug_detections.json # original labels, scores, boxes and filtering reasons
 ```
 
 `result.json` (values are illustrative):
@@ -78,6 +83,8 @@ output/photo/
       "attributes": {"closure": "zipper", "has_hood": true, "sleeve": "long"},
       "dominant_color": {"hex": "#1B1D21", "name": "black"},
       "refine_used": false,
+      "refine_skipped_reason": "worn",
+      "adjustments": ["detector_prior"],
       "low_confidence": false
     }
   ],
@@ -89,18 +96,31 @@ output/photo/
 - `category` is the parent group from `config/labels.yaml`; `label` is your category.
 - `attributes` that do not apply to the parent group (e.g. sleeves on pants) are `null`.
 - `worn_by_person` is true when a detected person box covers at least 50% of a garment box.
+- `adjustments` records category probability changes in order. The original prediction
+  is retained if an adjustment leaves invalid probability mass.
+- With `--refine`, `refine_skipped_reason` is `worn`, `iou`, or `area` when the SAM mask
+  is retained. It is `null` when refinement is disabled or accepted.
 
 ## How it works
 
-1. **Preprocess**: EXIF rotation, RGB, downscale to a 1024 px longest side for the models.
-2. **Detect** (Grounding DINO tiny): text query of garment words + `person`; class-agnostic
-   NMS, drop tiny boxes, keep the top `--max-items`. If nothing is found, retry at a lower
-   threshold, then fall back to the SegFormer clothes parser.
+1. **Preprocess**: EXIF rotation, RGB, downscale the shared image to the configured longest
+   side. Individual model processors can still resize this input.
+2. **Detect** (Grounding DINO tiny): single pass at 0.25 box / 0.25 text. Garment NMS is
+   class-aware by detector phrase. Accessory NMS is class-agnostic within accessories,
+   with guarded cross-class vetoes for nearly coincident higher-scored accessory boxes.
+   Accessory boxes are never exported; with no garment detections, use the garment-only
+   SegFormer fallback.
 3. **Segment** (SAM ViT-B): one image embedding, all boxes in one call, best of 3 masks each.
-4. **Refine** (optional, BiRefNet_lite): used only if it agrees with SAM (IoU ≥ 0.7).
+   Suppress a smaller box only if it meets both the box and mask containment checks.
+   Apply `--max-items` after suppression so discarded detections do not exhaust the limit.
+4. **Refine** (optional, BiRefNet_lite): skip worn garments. Accept refinement only if
+   IoU with SAM is at least 0.85 and area is at most 110% of SAM.
 5. **Mask cleanup**: open/close, keep main components, fill holes, upscale to full
    resolution, 1.5 px feather, crop.
-6. **Classify** (FashionCLIP) on the cutout over white: your categories + attributes.
+6. **Classify** (FashionCLIP) on the cutout over white: configured categories and attributes.
+   Apply the detector prior before the upper-body rule, normalizing after each one.
+   The existing `accessories` classifier label remains in the vocabulary for compatibility;
+   filtering accessory detector boxes does not make the classifier a garment validator.
 7. **Color**: k-means (k=3) in CIELAB on opaque pixels; largest cluster, nearest palette name.
 
 All labels, prompts, thresholds and model revisions live in `config/`; nothing is hard-coded.
@@ -127,3 +147,17 @@ without `--refine`, and are skipped while `samples/` is empty. Put these in `sam
 5. `no_garment_landscape.jpg`: a landscape with no clothing
 
 Sample photos are not committed (only `samples/.gitkeep`).
+
+### Local annotated benchmarks
+
+```bash
+python tools/round2_benchmark.py --out output/round2/after /path/to/fixtures/*.jpg --sides 1024 800
+python tools/score_annotations.py output/round2/after/1024 /path/to/annotations.json --out output/round2/metrics.json
+```
+
+The benchmark runs the same photos at both sizes offline, one run at a time,
+and writes timings, labels and side-by-side overlays. Warm the model cache before
+running it. The scorer expects a mapping from image filenames to lists of manually
+annotated objects; each object has `box` (XYXY in oriented source-image pixels),
+`label` (or `null`), and optionally `polygon` (a list of XY pairs). An empty list
+means a verified negative. See [NOTES.md](NOTES.md) for the Round 2 measurements.

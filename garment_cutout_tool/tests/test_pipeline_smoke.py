@@ -17,6 +17,7 @@ TOP_KEYS = {"source", "image_size", "status", "worn_by_person", "timing_sec", "i
 ITEM_KEYS = {
     "index", "file", "detector_label", "detector_score", "category", "label", "label_prob",
     "top3", "attributes", "dominant_color", "refine_used", "low_confidence",
+    "adjustments", "refine_skipped_reason",
 }
 
 
@@ -59,6 +60,13 @@ def test_too_small_image(tmp_path):
     assert "too small" in read_result(tmp_path / "out", "tiny")["error"]
 
 
+def test_invalid_resolution(tmp_path):
+    proc = run_cli("photo.jpg", "--inference-max-side", "0", "--out", tmp_path / "out")
+    assert proc.returncode != 0
+    data = read_result(tmp_path / "out", "photo")
+    assert data["status"] == "error" and "--inference-max-side" in data["error"]
+
+
 @pytest.mark.skipif(not SAMPLES, reason="samples/ is empty")
 @pytest.mark.parametrize("refine", [False, True], ids=["no-refine", "refine"])
 @pytest.mark.parametrize("sample", SAMPLES, ids=[p.name for p in SAMPLES])
@@ -80,3 +88,4 @@ def test_sample(sample, refine, tmp_path):
         if not refine:
             assert item["refine_used"] is False
     assert (out / sample.stem / "debug_boxes.jpg").exists()
+    assert (out / sample.stem / "debug_refinement.jpg").exists()

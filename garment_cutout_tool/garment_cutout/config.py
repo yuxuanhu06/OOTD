@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,7 @@ class Labels:
     categories: tuple[Category, ...]
     attributes: dict[str, dict[str, Any]]
     low_confidence: dict[str, Any]
+    groups: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def parent_of(self, name: str) -> str:
         for category in self.categories:
@@ -54,7 +56,29 @@ def _read_yaml(path: Path) -> dict[str, Any]:
 
 
 def load_settings(path: Path | None = None) -> dict[str, Any]:
-    return _read_yaml(path or CONFIG_DIR / "default.yaml")
+    settings = _read_yaml(path or CONFIG_DIR / "default.yaml")
+    for section, keys in {
+        "detect": ("containment_box_ratio", "containment_mask_ratio", "accessory_nms_match_ratio"),
+        "classify": ("detector_prior_factor", "upper_body_cutoff"),
+        "refine": ("min_iou_with_sam",),
+        "evaluation": ("box_match_iou",),
+    }.items():
+        for key in keys:
+            cfg = settings.get(section, {})
+            if key in cfg:
+                _validate_number(cfg[key], f"{section}.{key}", 0, 1)
+    if "max_sam_area_ratio" in settings.get("refine", {}):
+        _validate_number(settings["refine"]["max_sam_area_ratio"], "refine.max_sam_area_ratio", 1, math.inf)
+    if "inference_max_side" in settings or "inference_max_side_px" in settings:
+        side = settings.get("inference_max_side", settings.get("inference_max_side_px"))
+        if type(side) is not int or side < 1:
+            raise ConfigError("inference_max_side must be a positive integer")
+    return settings
+
+
+def _validate_number(value: Any, name: str, minimum: float, maximum: float) -> None:
+    if type(value) not in (int, float) or not math.isfinite(value) or not minimum <= value <= maximum:
+        raise ConfigError(f"{name} must be a finite number between {minimum} and {maximum}")
 
 
 def load_labels(path: Path | None = None) -> Labels:
@@ -73,6 +97,18 @@ def load_labels(path: Path | None = None) -> Labels:
         categories.append(Category(name=str(name), parent=str(parent), prompts=prompts))
     if len(categories) < 2:
         raise ConfigError("labels.yaml: at least two categories are required")
+    names = {category.name for category in categories}
+    if len(names) != len(categories):
+        raise ConfigError("labels.yaml: category names must be unique")
+    groups = {}
+    seen = set()
+    for group, members in (data.get("groups") or {}).items():
+        if not isinstance(members, list) or not all(isinstance(name, str) for name in members):
+            raise ConfigError(f"labels.yaml: group {group!r} must list category names")
+        if set(members) - names or set(members) & seen or len(set(members)) != len(members):
+            raise ConfigError(f"labels.yaml: group {group!r} has unknown or repeated category names")
+        groups[group] = tuple(members)
+        seen.update(members)
 
     attributes = {}
     for attr_name, raw in (data.get("attributes") or {}).items():
@@ -87,4 +123,5 @@ def load_labels(path: Path | None = None) -> Labels:
         categories=tuple(categories),
         attributes=attributes,
         low_confidence=copy.deepcopy(data.get("low_confidence") or {}),
+        groups=groups,
     )
