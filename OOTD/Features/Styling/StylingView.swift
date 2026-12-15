@@ -6,29 +6,44 @@ struct StylingView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Theme.background
+            HeartPatternBackground()
                 .ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                topBar
-                Spacer()
-                placeholder
-                Spacer()
-            }
+            stylingBody
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    topBar
+                }
         }
     }
 
     private var topBar: some View {
         HStack {
-            Text("today's ootd")
+            Text("Today's OOTD")
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.primary)
 
             Spacer()
+
+            // Same footprint as Closet's camera button so the title sits on
+            // the same vertical line even though this page has no control here.
+            Color.clear
+                .frame(width: 44, height: 44)
         }
         .padding(.horizontal, Theme.Metrics.screenHorizontalPadding)
         .padding(.top, 8)
         .padding(.bottom, 12)
+        .background {
+            Theme.background
+                .ignoresSafeArea(edges: .top)
+        }
+    }
+
+    private var stylingBody: some View {
+        VStack(spacing: 0) {
+            Spacer()
+            placeholder
+            Spacer()
+        }
     }
 
     private var placeholder: some View {
