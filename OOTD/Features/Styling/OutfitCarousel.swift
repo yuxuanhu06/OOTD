@@ -8,172 +8,218 @@ struct OutfitCardButtonStyle: ButtonStyle {
     }
 }
 
-/// Soft white sheet behind each look. High enough that the hearts recede, still not solid.
+/// Soft white sheet behind each look. A step more solid than the first pass, still translucent.
 enum OutfitCardChrome {
-    static let fill = Color.white.opacity(0.78)
+    static let fill = Color.white.opacity(0.66)
     static let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
 }
+
+#if DEBUG
+enum CollageDebug {
+    static var showGuides = false
+}
+#endif
 
 struct OutfitCardView: View {
     let outfit: Outfit
     let garments: [Garment]
     let inspiration: UIImage?
 
+    private static let layouts = CollageLayoutLoader.loadBundled()
+
     var body: some View {
         Button(action: {}) {
-            VStack(alignment: .leading, spacing: 12) {
-                collage
-                if !outfit.styleTags.isEmpty {
-                    Text(outfit.styleTags.map(\.rawValue).joined(separator: " · "))
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.primary)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+            GeometryReader { geo in
+                collage(in: geo.size)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { OutfitCardChrome.shape.fill(OutfitCardChrome.fill) }
+            .overlay {
+                GeometryReader { geo in
+                    if !outfit.styleTags.isEmpty, let layouts = Self.layouts {
+                        let canvas = CollageCanvas.make(
+                            cardSize: geo.size,
+                            inset: layouts.cardInset,
+                            widthOverHeight: layouts.canvasWidthOverHeight
+                        )
+                        let gapTop = canvas.origin.y + canvas.size.height
+                        Text(outfit.styleTags.map(\.rawValue).joined(separator: " · "))
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.primary)
+                            .lineLimit(2)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 4)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            .padding(.top, gapTop)
+                    }
+                }
+                .allowsHitTesting(false)
+                .clipped()
+            }
         }
         .buttonStyle(OutfitCardButtonStyle())
         .accessibilityLabel("Outfit \(outfit.slotIndex)")
     }
 
-    private var collage: some View {
-        GeometryReader { geo in
-            let grouped = Dictionary(grouping: garments, by: \.category.outfitGroup)
-            let slot = outfit.slotIndex
-            ZStack {
-                if let piece = grouped[.onePiece]?.first {
-                    placed(piece, FlatLay.onePiece(slot), in: geo.size)
-                } else {
-                    if let outer = grouped[.outerwear]?.first {
-                        placed(outer, FlatLay.outerwear(slot), in: geo.size)
-                    }
-                    if let top = grouped[.top]?.first {
-                        placed(top, FlatLay.top(slot), in: geo.size)
-                    }
-                    if let bottom = grouped[.bottom]?.first {
-                        placed(bottom, FlatLay.bottom(slot), in: geo.size)
+    @ViewBuilder
+    private func collage(in cardSize: CGSize) -> some View {
+        if let layouts = Self.layouts {
+            let canvas = CollageCanvas.make(
+                cardSize: cardSize,
+                inset: layouts.cardInset,
+                widthOverHeight: layouts.canvasWidthOverHeight
+            )
+            let placed = CollageAssignment.backToFront(
+                CollageAssignment.placements(garments: garments, layoutID: outfit.slotIndex, file: layouts),
+                layoutID: outfit.slotIndex,
+                file: layouts
+            )
+            ZStack(alignment: .topLeading) {
+                ForEach(placed) { piece in
+                    if let slot = layouts.slot(piece.slot, in: outfit.slotIndex) {
+                        pieceView(piece, slot: slot, canvas: canvas)
                     }
                 }
-                let accessories = grouped[.accessory] ?? []
-                let boxes = FlatLay.accessories(slot, skippingFirst: grouped[.outerwear] != nil && slot == 1)
-                ForEach(Array(zip(accessories, boxes).enumerated()), id: \.offset) { _, pair in
-                    placed(pair.0, pair.1, in: geo.size)
+                referenceView(layouts.reference, canvas: canvas)
+                #if DEBUG
+                if CollageDebug.showGuides {
+                    guideOverlay(layouts: layouts, canvas: canvas)
                 }
-                if let inspiration {
-                    inspirationView(inspiration, in: geo.size)
-                }
+                #endif
             }
         }
-        .frame(height: 360)
     }
 
-    private func placed(_ garment: Garment, _ box: FlatLay.Box, in size: CGSize) -> some View {
-        cutout(garment)
-            .frame(width: size.width * box.width, height: size.height * box.height)
-            .position(
-                x: size.width * (box.x + box.width / 2),
-                y: size.height * (box.y + box.height / 2)
+    private func pieceView(_ piece: CollagePlacement, slot: CollageSlot, canvas: CollageCanvas) -> some View {
+        let rect = canvas.frame(for: slot.rect)
+        let image = OpaqueImageCache.image(for: piece.garment)
+        return SlotImage(
+            image: image,
+            title: piece.garment.category.displayName,
+            alignTop: CollageSlotKind.alignsToTop(piece.slot)
+        )
+        .frame(width: rect.width, height: rect.height)
+        .position(x: rect.midX, y: rect.midY)
+    }
+
+    private func referenceView(_ style: CollageReferenceStyle, canvas: CollageCanvas) -> some View {
+        let rect = canvas.frame(for: style.rect)
+        let shape = RoundedRectangle(cornerRadius: style.cornerRadius, style: .continuous)
+        return Group {
+            if let inspiration {
+                Image(uiImage: inspiration)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                shape
+                    .fill(Theme.highlight)
+                    .overlay {
+                        Image(systemName: "hanger")
+                            .font(.system(size: 22, weight: .medium))
+                            .foregroundStyle(Theme.primary)
+                    }
+            }
+        }
+        .frame(width: rect.width, height: rect.height)
+        .clipShape(shape)
+        .overlay {
+            shape.stroke(Color.white, lineWidth: style.borderWidth)
+        }
+        .shadow(color: .black.opacity(style.shadowOpacity), radius: style.shadowRadius)
+        .position(x: rect.midX, y: rect.midY)
+        .accessibilityLabel("Outfit reference")
+    }
+
+    #if DEBUG
+    private func guideOverlay(layouts: CollageLayoutFile, canvas: CollageCanvas) -> some View {
+        let slots = layouts.slots(for: outfit.slotIndex)
+        return ZStack(alignment: .topLeading) {
+            Rectangle()
+                .stroke(Color.black.opacity(0.45), lineWidth: 1)
+                .frame(width: canvas.size.width, height: canvas.size.height)
+                .position(
+                    x: canvas.origin.x + canvas.size.width / 2,
+                    y: canvas.origin.y + canvas.size.height / 2
+                )
+            ForEach(slots) { slot in
+                guideBox(slot.rect, name: slot.name, canvas: canvas, color: CollageGuideColor.color(for: slot.name))
+            }
+            guideBox(
+                layouts.reference.rect,
+                name: "reference",
+                canvas: canvas,
+                color: .black
             )
+        }
     }
 
-    private func cutout(_ garment: Garment) -> some View {
-        Group {
-            if let image = garment.image {
+    private func guideBox(_ rect: CollageRect, name: String, canvas: CollageCanvas, color: Color) -> some View {
+        let frame = canvas.frame(for: rect)
+        return ZStack(alignment: .topLeading) {
+            Rectangle().stroke(color.opacity(0.9), lineWidth: 1)
+            Text(name)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(color)
+                .padding(2)
+        }
+        .frame(width: frame.width, height: frame.height)
+        .position(x: frame.midX, y: frame.midY)
+    }
+    #endif
+}
+
+private struct SlotImage: View {
+    let image: UIImage?
+    let title: String
+    let alignTop: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            if let image {
+                let fitted = fittedSize(image.size, in: geo.size)
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
+                    .frame(width: fitted.width, height: fitted.height)
+                    .position(
+                        x: geo.size.width / 2,
+                        y: alignTop ? fitted.height / 2 : geo.size.height / 2
+                    )
             } else {
-                Text(garment.category.displayName)
+                Text(title)
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.primary)
                     .multilineTextAlignment(.center)
-                    .padding(6)
+                    .padding(4)
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: alignTop ? .top : .center)
             }
         }
     }
 
-    private func inspirationView(_ image: UIImage, in size: CGSize) -> some View {
-        Image(uiImage: image)
-            .resizable()
-            .scaledToFill()
-            .frame(width: size.width * 0.22, height: size.width * 0.22)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .position(x: size.width * 0.84, y: size.height * 0.14)
+    private func fittedSize(_ image: CGSize, in box: CGSize) -> CGSize {
+        guard image.width > 0, image.height > 0, box.width > 0, box.height > 0 else { return .zero }
+        let scale = min(box.width / image.width, box.height / image.height)
+        return CGSize(width: image.width * scale, height: image.height * scale)
     }
 }
 
-/// The three shop-the-look arrangements. Tops and pants never share one line.
-private enum FlatLay {
-    struct Box {
-        var x: CGFloat
-        var y: CGFloat
-        var width: CGFloat
-        var height: CGFloat
-    }
-
-    /// Card 1: top upper left, pants lower and a little to the right.
-    /// Card 2: top upper center, pants centered underneath.
-    /// Card 3: top upper right, pants centered underneath.
-    static func top(_ slot: Int) -> Box {
-        switch slot {
-        case 2: return Box(x: 0.20, y: 0.02, width: 0.42, height: 0.38)
-        case 3: return Box(x: 0.50, y: 0.02, width: 0.46, height: 0.40)
-        default: return Box(x: 0.04, y: 0.02, width: 0.50, height: 0.42)
+#if DEBUG
+private enum CollageGuideColor {
+    static func color(for name: String) -> Color {
+        switch name {
+        case "top", "singleTop": return .pink
+        case "innerTop": return .purple
+        case "bottom": return .blue
+        case "dress": return .orange
+        case "hat": return .green
+        case "jewelry": return .yellow
+        case "bag": return .mint
+        case "footwear": return .teal
+        default: return .gray
         }
-    }
-
-    static func bottom(_ slot: Int) -> Box {
-        switch slot {
-        case 2: return Box(x: 0.30, y: 0.36, width: 0.38, height: 0.58)
-        case 3: return Box(x: 0.28, y: 0.38, width: 0.40, height: 0.56)
-        default: return Box(x: 0.26, y: 0.40, width: 0.42, height: 0.56)
-        }
-    }
-
-    static func outerwear(_ slot: Int) -> Box {
-        switch slot {
-        case 2: return Box(x: 0.54, y: 0.04, width: 0.42, height: 0.36)
-        case 3: return Box(x: 0.04, y: 0.04, width: 0.36, height: 0.32)
-        default: return Box(x: 0.54, y: 0.06, width: 0.40, height: 0.32)
-        }
-    }
-
-    static func onePiece(_ slot: Int) -> Box {
-        switch slot {
-        case 2: return Box(x: 0.26, y: 0.08, width: 0.46, height: 0.80)
-        case 3: return Box(x: 0.32, y: 0.10, width: 0.44, height: 0.76)
-        default: return Box(x: 0.14, y: 0.10, width: 0.50, height: 0.76)
-        }
-    }
-
-    static func accessories(_ slot: Int, skippingFirst: Bool) -> [Box] {
-        let boxes: [Box]
-        switch slot {
-        case 2:
-            boxes = [
-                Box(x: 0.02, y: 0.34, width: 0.26, height: 0.24),
-                Box(x: 0.72, y: 0.46, width: 0.24, height: 0.20),
-                Box(x: 0.02, y: 0.70, width: 0.24, height: 0.24)
-            ]
-        case 3:
-            boxes = [
-                Box(x: 0.02, y: 0.40, width: 0.24, height: 0.18),
-                Box(x: 0.02, y: 0.64, width: 0.26, height: 0.26),
-                Box(x: 0.72, y: 0.68, width: 0.24, height: 0.24)
-            ]
-        default:
-            boxes = [
-                Box(x: 0.62, y: 0.02, width: 0.30, height: 0.22),
-                Box(x: 0.66, y: 0.40, width: 0.28, height: 0.16),
-                Box(x: 0.02, y: 0.72, width: 0.24, height: 0.24)
-            ]
-        }
-        return skippingFirst ? Array(boxes.dropFirst()) : boxes
     }
 }
+#endif
 
 struct OutfitPlaceholderCard: View {
     var body: some View {
