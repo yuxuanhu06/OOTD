@@ -58,27 +58,6 @@ struct WomensTopGlyph: UnitCanvasShape {
     }
 }
 
-/// Collared button-down shirt.
-struct ShirtGlyph: UnitCanvasShape {
-    func draw(into path: inout Path) {
-        path.move(to: CGPoint(x: 34, y: 14))
-        path.addLine(to: CGPoint(x: 18, y: 22))
-        path.addLine(to: CGPoint(x: 10, y: 46))
-        path.addLine(to: CGPoint(x: 26, y: 52))
-        path.addLine(to: CGPoint(x: 22, y: 90))
-        path.addLine(to: CGPoint(x: 78, y: 90))
-        path.addLine(to: CGPoint(x: 74, y: 52))
-        path.addLine(to: CGPoint(x: 90, y: 46))
-        path.addLine(to: CGPoint(x: 82, y: 22))
-        path.addLine(to: CGPoint(x: 66, y: 14))
-        path.addLine(to: CGPoint(x: 50, y: 32))
-        path.closeSubpath()
-
-        path.move(to: CGPoint(x: 50, y: 32))
-        path.addLine(to: CGPoint(x: 50, y: 88))
-    }
-}
-
 /// Short-sleeve tee.
 struct ShortSleeveGlyph: UnitCanvasShape {
     func draw(into path: inout Path) {
@@ -96,6 +75,29 @@ struct ShortSleeveGlyph: UnitCanvasShape {
         path.addLine(to: CGPoint(x: 24, y: 52))
         path.addLine(to: CGPoint(x: 8, y: 42))
         path.addLine(to: CGPoint(x: 20, y: 22))
+        path.closeSubpath()
+    }
+}
+
+/// Long-sleeve crew-neck top, without a hood.
+struct LongSleeveGlyph: UnitCanvasShape {
+    func draw(into path: inout Path) {
+        path.move(to: CGPoint(x: 37, y: 14))
+        path.addCurve(
+            to: CGPoint(x: 63, y: 14),
+            control1: CGPoint(x: 43, y: 27),
+            control2: CGPoint(x: 57, y: 27)
+        )
+        path.addLine(to: CGPoint(x: 79, y: 20))
+        path.addLine(to: CGPoint(x: 92, y: 80))
+        path.addLine(to: CGPoint(x: 80, y: 84))
+        path.addLine(to: CGPoint(x: 73, y: 44))
+        path.addLine(to: CGPoint(x: 75, y: 90))
+        path.addLine(to: CGPoint(x: 25, y: 90))
+        path.addLine(to: CGPoint(x: 27, y: 44))
+        path.addLine(to: CGPoint(x: 20, y: 84))
+        path.addLine(to: CGPoint(x: 8, y: 80))
+        path.addLine(to: CGPoint(x: 21, y: 20))
         path.closeSubpath()
     }
 }
@@ -178,6 +180,65 @@ struct PantsGlyph: UnitCanvasShape {
     }
 }
 
+/// Shorts.
+struct ShortsGlyph: UnitCanvasShape {
+    func draw(into path: inout Path) {
+        path.move(to: CGPoint(x: 20, y: 22))
+        path.addLine(to: CGPoint(x: 80, y: 22))
+        path.addLine(to: CGPoint(x: 88, y: 76))
+        path.addLine(to: CGPoint(x: 57, y: 80))
+        path.addLine(to: CGPoint(x: 50, y: 50))
+        path.addLine(to: CGPoint(x: 43, y: 80))
+        path.addLine(to: CGPoint(x: 12, y: 76))
+        path.closeSubpath()
+
+        // Waistband
+        path.move(to: CGPoint(x: 20, y: 34))
+        path.addLine(to: CGPoint(x: 80, y: 34))
+    }
+}
+
+/// A-line skirt.
+struct SkirtGlyph: UnitCanvasShape {
+    func draw(into path: inout Path) {
+        // Waistband
+        path.addRoundedRect(
+            in: CGRect(x: 30, y: 14, width: 40, height: 12),
+            cornerSize: CGSize(width: 3, height: 3)
+        )
+
+        path.move(to: CGPoint(x: 31, y: 26))
+        path.addLine(to: CGPoint(x: 13, y: 84))
+        path.addQuadCurve(to: CGPoint(x: 87, y: 84), control: CGPoint(x: 50, y: 93))
+        path.addLine(to: CGPoint(x: 69, y: 26))
+    }
+}
+
+/// Strappy dress with a fitted bodice and flared skirt.
+struct DressGlyph: UnitCanvasShape {
+    func draw(into path: inout Path) {
+        // Straps
+        path.move(to: CGPoint(x: 37, y: 22))
+        path.addLine(to: CGPoint(x: 39, y: 7))
+        path.move(to: CGPoint(x: 63, y: 22))
+        path.addLine(to: CGPoint(x: 61, y: 7))
+
+        path.move(to: CGPoint(x: 37, y: 22))
+        path.addQuadCurve(to: CGPoint(x: 63, y: 22), control: CGPoint(x: 50, y: 33))
+        path.addLine(to: CGPoint(x: 67, y: 34))
+        path.addLine(to: CGPoint(x: 60, y: 50))
+        path.addLine(to: CGPoint(x: 84, y: 88))
+        path.addQuadCurve(to: CGPoint(x: 16, y: 88), control: CGPoint(x: 50, y: 97))
+        path.addLine(to: CGPoint(x: 40, y: 50))
+        path.addLine(to: CGPoint(x: 33, y: 34))
+        path.closeSubpath()
+
+        // Waist seam
+        path.move(to: CGPoint(x: 40, y: 50))
+        path.addLine(to: CGPoint(x: 60, y: 50))
+    }
+}
+
 /// Accessories, drawn as a handbag.
 struct AccessoryGlyph: UnitCanvasShape {
     func draw(into path: inout Path) {
@@ -227,11 +288,14 @@ private struct GlyphGallery: View {
     private let samples: [Sample] = [
         Sample(id: "Closet", shape: AnyShape(ClosetGlyph())),
         Sample(id: "Top", shape: AnyShape(WomensTopGlyph())),
-        Sample(id: "Shirt", shape: AnyShape(ShirtGlyph())),
         Sample(id: "Tee", shape: AnyShape(ShortSleeveGlyph())),
+        Sample(id: "Long", shape: AnyShape(LongSleeveGlyph())),
         Sample(id: "Hoodie", shape: AnyShape(PulloverHoodieGlyph())),
         Sample(id: "Zip", shape: AnyShape(ZipHoodieGlyph())),
         Sample(id: "Pants", shape: AnyShape(PantsGlyph())),
+        Sample(id: "Shorts", shape: AnyShape(ShortsGlyph())),
+        Sample(id: "Skirt", shape: AnyShape(SkirtGlyph())),
+        Sample(id: "Dress", shape: AnyShape(DressGlyph())),
         Sample(id: "Bag", shape: AnyShape(AccessoryGlyph())),
         Sample(id: "Camera", shape: AnyShape(CameraGlyph()))
     ]

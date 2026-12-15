@@ -36,8 +36,8 @@ struct CategoryRowView: View {
 #Preview("Closet row") {
     VStack(spacing: 0) {
         CategoryRowView(
-            category: .shirts,
-            garments: (0..<6).map { _ in Garment(category: .shirts) },
+            category: .shortSleeve,
+            garments: (0..<5).map { _ in Garment(category: .shortSleeve) },
             highlightedGarmentID: nil,
             onAdd: {}
         )

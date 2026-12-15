@@ -50,10 +50,13 @@ struct MockGarmentProcessingService: GarmentProcessing {
         let ratio = image.size.height / max(image.size.width, 1)
         switch ratio {
         case ..<0.85: return .accessories
+        case ..<1.0: return .shorts
         case ..<1.15: return .shortSleeve
-        case ..<1.45: return .shirts
-        case ..<1.75: return .pulloverHoodie
-        case ..<2.05: return .zipHoodie
+        case ..<1.3: return .longSleeve
+        case ..<1.45: return .pulloverHoodie
+        case ..<1.6: return .zipHoodie
+        case ..<1.8: return .skirt
+        case ..<2.05: return .dress
         default: return .pants
         }
     }

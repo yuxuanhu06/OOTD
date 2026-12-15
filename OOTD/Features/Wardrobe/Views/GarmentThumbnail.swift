@@ -61,7 +61,7 @@ struct AddGarmentButton: View {
 
 #Preview("Thumbnails") {
     HStack(spacing: Theme.Metrics.thumbnailSpacing) {
-        GarmentThumbnail(garment: Garment(category: .shirts))
+        GarmentThumbnail(garment: Garment(category: .longSleeve))
         GarmentThumbnail(garment: Garment(category: .pants), isHighlighted: true)
         AddGarmentButton(action: {})
     }

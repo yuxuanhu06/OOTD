@@ -57,4 +57,10 @@ protocol GarmentProcessing {
 
 `MockGarmentProcessingService` fakes background removal by redrawing the photo onto a transparent, clipped canvas, and fakes recognition with an aspect-ratio heuristic. Replace it with a Vision-based implementation (`VNGenerateForegroundInstanceMaskRequest`) plus a classifier and inject it into `WardrobeViewModel(store:processor:)`; nothing in the views changes.
 
-Likewise, `InMemoryGarmentStore` seeds a sample closet so the layout renders before the first capture. A SwiftData or file-backed store can adopt `GarmentStoring` in its place.
+## Closet rows
+
+Rows, top to bottom: Short Sleeve, Long Sleeve, Pullover Hoodie, Zip Hoodie, Pants, Shorts, Skirt, Dress, Accessories. The page scrolls vertically when the rows don't fit.
+
+Each row shows its captured garments in capture order (1, 2, 3, ...) followed by a pink "+" block, all the same size. When a row has more blocks than fit on screen, it scrolls horizontally while the category column on the left stays fixed.
+
+`InMemoryGarmentStore` starts empty, so a fresh launch shows only the "+" block in every row. A SwiftData or file-backed store can adopt `GarmentStoring` in its place.
