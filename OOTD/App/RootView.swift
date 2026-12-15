@@ -10,8 +10,10 @@ struct RootView: View {
     @State private var stylingViewModel: StylingViewModel
 
     init() {
-        _wardrobeViewModel = State(initialValue: WardrobeViewModel())
-        _stylingViewModel = State(initialValue: StylingViewModel())
+        let closet = ClosetStore()
+        let stylingStore = StylingStore()
+        _wardrobeViewModel = State(initialValue: WardrobeViewModel(store: closet))
+        _stylingViewModel = State(initialValue: StylingViewModel(closet: closet, store: stylingStore))
     }
 
     var body: some View {
@@ -23,7 +25,9 @@ struct RootView: View {
             case .wardrobe:
                 WardrobeView(viewModel: wardrobeViewModel)
             case .styling:
-                StylingView(viewModel: stylingViewModel)
+                StylingView(viewModel: stylingViewModel) {
+                    selection = .wardrobe
+                }
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
