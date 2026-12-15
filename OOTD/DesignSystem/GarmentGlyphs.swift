@@ -214,28 +214,34 @@ struct SkirtGlyph: UnitCanvasShape {
     }
 }
 
-/// Strappy dress with a fitted bodice and flared skirt.
+/// Short-sleeve dress: crew neck, soft non-puffed sleeves, A-line skirt.
 struct DressGlyph: UnitCanvasShape {
     func draw(into path: inout Path) {
-        // Straps
-        path.move(to: CGPoint(x: 37, y: 22))
-        path.addLine(to: CGPoint(x: 39, y: 7))
-        path.move(to: CGPoint(x: 63, y: 22))
-        path.addLine(to: CGPoint(x: 61, y: 7))
-
-        path.move(to: CGPoint(x: 37, y: 22))
-        path.addQuadCurve(to: CGPoint(x: 63, y: 22), control: CGPoint(x: 50, y: 33))
-        path.addLine(to: CGPoint(x: 67, y: 34))
-        path.addLine(to: CGPoint(x: 60, y: 50))
-        path.addLine(to: CGPoint(x: 84, y: 88))
-        path.addQuadCurve(to: CGPoint(x: 16, y: 88), control: CGPoint(x: 50, y: 97))
-        path.addLine(to: CGPoint(x: 40, y: 50))
-        path.addLine(to: CGPoint(x: 33, y: 34))
+        // Neckline
+        path.move(to: CGPoint(x: 37, y: 16))
+        path.addCurve(
+            to: CGPoint(x: 63, y: 16),
+            control1: CGPoint(x: 42, y: 28),
+            control2: CGPoint(x: 58, y: 28)
+        )
+        // Right short sleeve (straight, not ballooned)
+        path.addLine(to: CGPoint(x: 78, y: 22))
+        path.addLine(to: CGPoint(x: 90, y: 40))
+        path.addLine(to: CGPoint(x: 74, y: 48))
+        // Bodice into flared skirt
+        path.addLine(to: CGPoint(x: 72, y: 52))
+        path.addLine(to: CGPoint(x: 86, y: 90))
+        path.addQuadCurve(to: CGPoint(x: 14, y: 90), control: CGPoint(x: 50, y: 98))
+        path.addLine(to: CGPoint(x: 28, y: 52))
+        // Left short sleeve
+        path.addLine(to: CGPoint(x: 26, y: 48))
+        path.addLine(to: CGPoint(x: 10, y: 40))
+        path.addLine(to: CGPoint(x: 22, y: 22))
         path.closeSubpath()
 
         // Waist seam
-        path.move(to: CGPoint(x: 40, y: 50))
-        path.addLine(to: CGPoint(x: 60, y: 50))
+        path.move(to: CGPoint(x: 30, y: 52))
+        path.addLine(to: CGPoint(x: 70, y: 52))
     }
 }
 

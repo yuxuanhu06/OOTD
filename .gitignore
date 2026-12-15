@@ -19,3 +19,4 @@ xcuserdata/
 ## Fastlane / misc
 fastlane/report.xml
 fastlane/screenshots/
+output/
