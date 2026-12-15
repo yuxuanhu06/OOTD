@@ -37,12 +37,13 @@ struct GarmentThumbnail: View {
     }
 }
 
-/// Trailing affordance in every row: shoot a new garment straight into it.
+/// Trailing affordance in every row. The menu opens beside this block.
 struct AddGarmentButton: View {
-    let action: () -> Void
+    let onTakePhoto: () -> Void
+    let onUpload: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        PhotoSourceMenu(onTakePhoto: onTakePhoto, onUpload: onUpload) {
             ZStack {
                 RoundedRectangle(cornerRadius: Theme.Metrics.thumbnailCornerRadius, style: .continuous)
                     .fill(Theme.highlight.opacity(0.7))
@@ -54,8 +55,27 @@ struct AddGarmentButton: View {
             }
             .frame(width: Theme.Metrics.thumbnailWidth, height: Theme.Metrics.thumbnailHeight)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel("Add a garment")
+    }
+}
+
+/// Take Photo / Upload Photo, anchored to the control that opened it.
+struct PhotoSourceMenu<Label: View>: View {
+    let onTakePhoto: () -> Void
+    let onUpload: () -> Void
+    @ViewBuilder var label: () -> Label
+
+    var body: some View {
+        Menu {
+            if CameraAvailability.isCameraAvailable {
+                Button("Take Photo", action: onTakePhoto)
+            }
+            Button("Upload Photo", action: onUpload)
+        } label: {
+            label()
+        }
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
     }
 }
 
@@ -63,7 +83,7 @@ struct AddGarmentButton: View {
     HStack(spacing: Theme.Metrics.thumbnailSpacing) {
         GarmentThumbnail(garment: Garment(category: .longSleeve))
         GarmentThumbnail(garment: Garment(category: .pants), isHighlighted: true)
-        AddGarmentButton(action: {})
+        AddGarmentButton(onTakePhoto: {}, onUpload: {})
     }
     .padding()
     .background(Theme.background)

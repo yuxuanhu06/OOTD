@@ -13,17 +13,51 @@ struct WardrobeView: View {
             HeartPatternBackground()
                 .ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                topBar
-                closetRows
-            }
+            closetRows
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    topBar
+                }
         }
         .overlay {
             if viewModel.isProcessing {
-                ProcessingOverlay()
+                ProcessingOverlay(message: viewModel.processingMessage)
             }
         }
         .animation(.easeInOut(duration: 0.2), value: viewModel.isProcessing)
+        .fullScreenCover(item: $viewModel.review) { review in
+            GarmentReviewView(review: review) {
+                viewModel.confirmReview()
+            } onCancel: {
+                viewModel.cancelReview()
+            }
+        }
+        .fullScreenCover(item: $viewModel.selectedGarment) { garment in
+            GarmentDetailView(
+                garment: garment,
+                onSave: viewModel.saveDetail,
+                onDelete: viewModel.deleteGarment,
+                onCancel: viewModel.closeDetail
+            )
+        }
+        .confirmationDialog(
+            "Add a garment",
+            isPresented: $viewModel.isChoosingSource,
+            titleVisibility: .visible
+        ) {
+            if CameraAvailability.isCameraAvailable {
+                Button("Take Photo") { viewModel.takePhoto() }
+            }
+            Button("Upload Photo") { viewModel.uploadPhoto() }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("No clothing detected", isPresented: $viewModel.showsNoClothingAlert) {
+            Button("Try another photo") {
+                viewModel.retryNoClothingCapture()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Nothing in this photo looks like a garment, so it was not added. Try another photo.")
+        }
         .fullScreenCover(isPresented: $viewModel.isCapturing) {
             CameraCaptureView(
                 onCapture: { image in
@@ -42,6 +76,9 @@ struct WardrobeView: View {
             guard let item else { return }
             Task { await load(item) }
         }
+        .onAppear {
+            viewModel.applyLaunchOverridesIfNeeded()
+        }
     }
 
     private var topBar: some View {
@@ -57,20 +94,21 @@ struct WardrobeView: View {
         .padding(.horizontal, Theme.Metrics.screenHorizontalPadding)
         .padding(.top, 8)
         .padding(.bottom, 12)
+        .background {
+            Theme.background
+                .ignoresSafeArea(edges: .top)
+        }
     }
 
     private var captureButton: some View {
-        Button {
-            viewModel.startCapture()
-        } label: {
+        PhotoSourceMenu(onTakePhoto: viewModel.takePhoto, onUpload: viewModel.uploadPhoto) {
             CameraGlyph()
                 .stroke(Theme.primary, style: Theme.boldLineArtStroke)
                 .frame(width: 26, height: 26)
                 .padding(9)
                 .background(Circle().fill(Theme.highlight))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Photograph a garment")
+        .accessibilityLabel("Add a garment")
     }
 
     private var closetRows: some View {
@@ -84,7 +122,9 @@ struct WardrobeView: View {
                         category: category,
                         garments: viewModel.garments(in: category),
                         highlightedGarmentID: viewModel.lastAddedGarment?.id,
-                        onAdd: { viewModel.startCapture() }
+                        onSelect: { viewModel.openDetail(for: $0) },
+                        onTakePhoto: { viewModel.takePhoto(preset: category) },
+                        onUpload: { viewModel.uploadPhoto(preset: category) }
                     )
 
                     DashedDivider()

@@ -2,8 +2,7 @@ import SwiftUI
 import UIKit
 
 enum CameraAvailability {
-    /// False on the simulator, which is why the closet page falls back to the
-    /// photo library picker.
+    /// False on the simulator. The add-photo sheet hides Take Photo in that case.
     @MainActor
     static var isCameraAvailable: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)
@@ -17,7 +16,7 @@ struct CameraCaptureView: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
-        picker.sourceType = CameraAvailability.isCameraAvailable ? .camera : .photoLibrary
+        picker.sourceType = .camera
         picker.allowsEditing = false
         picker.delegate = context.coordinator
         return picker

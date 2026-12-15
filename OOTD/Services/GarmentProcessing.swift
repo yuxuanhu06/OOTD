@@ -1,26 +1,34 @@
 import UIKit
 
-/// Turns a raw camera frame into a closet-ready cutout plus a recognised category.
+/// Turns a raw photo into a closet-ready cutout, and on the camera path also
+/// guesses a category.
 ///
-/// This is the seam where a real pipeline plugs in: Vision's
-/// `VNGenerateForegroundInstanceMaskRequest` for segmentation and a Core ML
-/// classifier (or a server call) for the category.
+/// `recognizeGarment` is the top-right camera. It returns nil when the photo
+/// does not look like clothing, so the closet can ask for another photo
+/// instead of filing the picture under Accessories.
+///
+/// `cutOutGarment` is the pink plus on a row. It only removes the background.
+/// The row the plus belongs to is the category, and this method does not guess.
 protocol GarmentProcessing {
-    func processGarmentImage(_ image: UIImage) async -> (cutoutImage: UIImage, category: GarmentCategory)
+    func recognizeGarment(in image: UIImage) async -> (cutoutImage: UIImage, category: GarmentCategory)?
+    func cutOutGarment(in image: UIImage) async -> UIImage
 }
 
-/// Stand-in implementation used until the real AI pipeline lands.
-///
-/// It fakes segmentation by re-drawing the photo onto a transparent square and
-/// clipping it to a rounded silhouette, and fakes recognition with an aspect
-/// ratio heuristic. Both steps are deterministic so previews stay stable.
+/// Stand-in used by previews. Wide photos count as "no clothing" so the
+/// camera-path alert can be exercised without the on-device classifier.
 struct MockGarmentProcessingService: GarmentProcessing {
-    /// Simulated round trip so callers exercise their loading states.
-    var latency: Duration = .milliseconds(900)
+    var latency: Duration = .milliseconds(400)
 
-    func processGarmentImage(_ image: UIImage) async -> (cutoutImage: UIImage, category: GarmentCategory) {
+    func recognizeGarment(in image: UIImage) async -> (cutoutImage: UIImage, category: GarmentCategory)? {
         try? await Task.sleep(for: latency)
+        let ratio = image.size.width / max(image.size.height, 1)
+        guard ratio < 1.45 else { return nil }
         return (Self.makeCutout(from: image), Self.recognizeCategory(for: image))
+    }
+
+    func cutOutGarment(in image: UIImage) async -> UIImage {
+        try? await Task.sleep(for: latency)
+        return Self.makeCutout(from: image)
     }
 
     private static func makeCutout(from image: UIImage) -> UIImage {
@@ -35,7 +43,6 @@ struct MockGarmentProcessingService: GarmentProcessing {
         return UIGraphicsImageRenderer(size: canvas, format: format).image { _ in
             let bounds = CGRect(origin: .zero, size: canvas).insetBy(dx: side * 0.06, dy: side * 0.06)
             UIBezierPath(roundedRect: bounds, cornerRadius: side * 0.18).addClip()
-
             let drawRect = CGRect(
                 x: (side - image.size.width) / 2,
                 y: (side - image.size.height) / 2,

@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Shown while a fresh photo is being segmented and categorised.
 struct ProcessingOverlay: View {
+    var message = "Cutting out your garment…"
+
     var body: some View {
         ZStack {
             Color.black.opacity(0.12)
@@ -12,7 +14,7 @@ struct ProcessingOverlay: View {
                     .progressViewStyle(.circular)
                     .tint(Theme.primary)
 
-                Text("Cutting out your garment…")
+                Text(message)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.primary)
             }
