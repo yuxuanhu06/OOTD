@@ -1,0 +1,79 @@
+# Clothing categories for FashionCLIP zero-shot classification.
+# Only the categories listed here can ever be output.
+#
+#   name:    the label written to result.json ("label", "top3")
+#   parent:  one of `parents` below, written to result.json ("category")
+#   prompts: the wording shown to the model; every prompt is combined with every
+#            template and the text embeddings are averaged.
+
+templates:
+  - "a photo of a {}"
+  - "a product photo of a {}"
+
+parents: [top, outerwear, bottom, one-piece, accessory]
+
+categories:
+  - name: short sleeve
+    parent: top
+    prompts: ["short-sleeve t-shirt", "short-sleeve top"]
+  - name: long sleeve
+    parent: top
+    prompts: ["long-sleeve shirt", "long-sleeve top"]
+  - name: pullover hoodie
+    parent: top
+    prompts: ["pullover hoodie"]
+  - name: zip-up hoodie
+    parent: outerwear
+    prompts: ["zip-up hoodie"]
+  - name: pants
+    parent: bottom
+    prompts: ["pair of pants", "pair of trousers"]
+  - name: shorts
+    parent: bottom
+    prompts: ["pair of shorts"]
+  - name: skirt
+    parent: bottom
+    prompts: ["skirt"]
+  - name: dress
+    parent: one-piece
+    prompts: ["dress"]
+  - name: accessories
+    parent: accessory
+    prompts: ["fashion accessory", "bag", "hat", "cap", "scarf", "belt"]
+
+# Exact existing labels used by the garment probability rules.
+groups:
+  one_piece: [dress]
+  bottom: [pants, shorts, skirt]
+  upper_body: [short sleeve, long sleeve, pullover hoodie, zip-up hoodie]
+
+# Attribute questions, each answered by a softmax over its own options.
+# `applies_to` lists parent categories; for other parents the attribute is null.
+attributes:
+  closure:
+    applies_to: [top, outerwear, one-piece]
+    options:
+      zipper: ["garment with a front zipper", "zip-up garment"]
+      buttons: ["garment with buttons down the front", "button-up garment"]
+      pullover: ["pullover garment with no front opening"]
+  has_hood:
+    applies_to: [top, outerwear]
+    options:
+      "true": ["garment with a hood"]
+      "false": ["garment without a hood"]
+  sleeve:
+    applies_to: [top, outerwear, one-piece]
+    options:
+      long: ["garment with long sleeves"]
+      short: ["garment with short sleeves"]
+      sleeveless: ["sleeveless garment"]
+
+low_confidence:
+  # Mark low_confidence when the top-1 probability is below this.
+  top1_below: 0.40
+  # Mark low_confidence when the predicted label contradicts an attribute that
+  # was predicted with probability above `above`.
+  contradictions:
+    - {label: zip-up hoodie, attribute: closure, value: pullover, above: 0.70}
+    - {label: zip-up hoodie, attribute: closure, value: buttons, above: 0.70}
+    - {label: zip-up hoodie, attribute: has_hood, value: "false", above: 0.70}
