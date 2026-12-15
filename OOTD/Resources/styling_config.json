@@ -1,0 +1,93 @@
+{
+  "fallbackTemperatureC": 18,
+  "precipitationOuterwearThreshold": 60,
+  "weights": {
+    "likedGarmentBonus": 3.0,
+    "likedOutfitBonus": 5.0,
+    "dislikedGarmentPenalty": 0.5,
+    "sameDayReusePenalty": 2.0,
+    "styleCategoryBoost": 1.5
+  },
+  "temperatureBands": [
+    {
+      "id": "cold",
+      "maxExclusive": 10,
+      "requiredSlots": [
+        ["zipHoodie", "pulloverHoodie", "longSleeve"],
+        ["pants"]
+      ]
+    },
+    {
+      "id": "cool",
+      "minInclusive": 10,
+      "maxInclusive": 20,
+      "requiredSlots": [
+        ["pulloverHoodie", "longSleeve", "zipHoodie"],
+        ["pants", "skirt"]
+      ]
+    },
+    {
+      "id": "mild",
+      "minExclusive": 20,
+      "maxInclusive": 27,
+      "requiredSlots": [
+        ["shortSleeve", "longSleeve"],
+        ["pants", "shorts", "skirt"]
+      ]
+    },
+    {
+      "id": "hot",
+      "minExclusive": 27,
+      "onePieceCategories": ["dress"],
+      "requiredSlots": [
+        ["shortSleeve"],
+        ["shorts", "skirt"]
+      ]
+    }
+  ],
+  "outerwearCategories": ["zipHoodie", "pulloverHoodie"],
+  "stylePreferences": {
+    "Casual": ["shortSleeve", "longSleeve", "pants", "shorts"],
+    "Streetwear": ["pulloverHoodie", "zipHoodie", "pants", "shorts"],
+    "Minimalist": ["longSleeve", "pants", "skirt"],
+    "Athleisure": ["pulloverHoodie", "pants", "shorts"],
+    "Preppy": ["longSleeve", "shortSleeve", "pants", "skirt"],
+    "Y2K": ["shortSleeve", "skirt", "dress", "accessories"],
+    "Korean": ["pulloverHoodie", "longSleeve", "pants", "skirt"],
+    "Vintage": ["longSleeve", "skirt", "dress", "pants"],
+    "Business Casual": ["longSleeve", "pants", "skirt"],
+    "Boho": ["dress", "skirt", "longSleeve", "accessories"],
+    "Old Money": ["longSleeve", "pants", "skirt"],
+    "Coquette": ["dress", "skirt", "shortSleeve", "accessories"]
+  },
+  "weatherCodes": {
+    "0": "Clear",
+    "1": "Clear",
+    "2": "Cloudy",
+    "3": "Cloudy",
+    "45": "Fog",
+    "48": "Fog",
+    "51": "Rain",
+    "53": "Rain",
+    "55": "Rain",
+    "56": "Rain",
+    "57": "Rain",
+    "61": "Rain",
+    "63": "Rain",
+    "65": "Rain",
+    "66": "Rain",
+    "67": "Rain",
+    "80": "Rain",
+    "81": "Rain",
+    "82": "Rain",
+    "71": "Snow",
+    "73": "Snow",
+    "75": "Snow",
+    "77": "Snow",
+    "85": "Snow",
+    "86": "Snow",
+    "95": "Thunderstorm",
+    "96": "Thunderstorm",
+    "99": "Thunderstorm"
+  }
+}

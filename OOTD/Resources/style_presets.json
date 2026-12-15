@@ -1,0 +1,63 @@
+{
+  "_metadata": {
+    "description": "Example list, not a live ranking. Can be manually edited."
+  },
+  "creators": [
+    { "name": "Emma Chamberlain", "handle": "emmachamberlain", "styles": ["Casual"] },
+    { "name": "Hailey Bieber", "handle": "haileybieber", "styles": ["Casual", "Athleisure", "Minimalist"] },
+    { "name": "Zendaya", "handle": "zendaya", "styles": ["Casual", "Business Casual"] },
+    { "name": "Jennifer Aniston", "handle": "jenniferaniston", "styles": ["Casual"] },
+    { "name": "Katie Holmes", "handle": null, "styles": ["Casual", "Preppy"] },
+
+    { "name": "Rihanna", "handle": "badgalriri", "styles": ["Streetwear"] },
+    { "name": "A$AP Rocky", "handle": "asaprocky", "styles": ["Streetwear"] },
+    { "name": "Pharrell Williams", "handle": "pharrell", "styles": ["Streetwear"] },
+    { "name": "Tyler, The Creator", "handle": "feliciathegoat", "styles": ["Streetwear"] },
+
+    { "name": "Rosie Huntington-Whiteley", "handle": "rosiehw", "styles": ["Minimalist"] },
+    { "name": "Victoria Beckham", "handle": "victoriabeckham", "styles": ["Minimalist", "Business Casual"] },
+    { "name": "Kendall Jenner", "handle": "kendalljenner", "styles": ["Minimalist", "Athleisure"] },
+    { "name": "Phoebe Philo", "handle": null, "styles": ["Minimalist"] },
+
+    { "name": "Simone Biles", "handle": "simonebiles", "styles": ["Athleisure"] },
+    { "name": "Serena Williams", "handle": "serenawilliams", "styles": ["Athleisure"] },
+    { "name": "Gigi Hadid", "handle": "gigihadid", "styles": ["Athleisure", "Streetwear"] },
+
+    { "name": "Kate Middleton", "handle": null, "styles": ["Preppy", "Old Money"] },
+    { "name": "Gwyneth Paltrow", "handle": "gwynethpaltrow", "styles": ["Preppy", "Old Money"] },
+    { "name": "Ralph Lauren", "handle": "ralphlauren", "styles": ["Preppy"] },
+    { "name": "Blake Lively", "handle": "blakelively", "styles": ["Preppy"] },
+
+    { "name": "Paris Hilton", "handle": "parishilton", "styles": ["Y2K"] },
+    { "name": "Britney Spears", "handle": "britneyspears", "styles": ["Y2K"] },
+    { "name": "Beyoncé", "handle": "beyonce", "styles": ["Y2K"] },
+    { "name": "Christina Aguilera", "handle": "xtina", "styles": ["Y2K"] },
+
+    { "name": "Jennie Kim", "handle": "jennierubyjane", "styles": ["Korean"] },
+    { "name": "Lisa", "handle": "lalalalisa_m", "styles": ["Korean"] },
+    { "name": "IU", "handle": "dlwlrma", "styles": ["Korean"] },
+    { "name": "Jungkook", "handle": "jungkook.97", "styles": ["Korean"] },
+    { "name": "Rosé", "handle": "roses_are_rosie", "styles": ["Korean"] },
+
+    { "name": "Alexa Chung", "handle": "alexachung", "styles": ["Vintage"] },
+    { "name": "Jane Birkin", "handle": null, "styles": ["Vintage"] },
+    { "name": "Audrey Hepburn", "handle": null, "styles": ["Vintage", "Old Money"] },
+    { "name": "Twiggy", "handle": null, "styles": ["Vintage"] },
+
+    { "name": "Amal Clooney", "handle": null, "styles": ["Business Casual"] },
+    { "name": "Meghan Markle", "handle": null, "styles": ["Business Casual"] },
+
+    { "name": "Sienna Miller", "handle": "sienna_miller", "styles": ["Boho"] },
+    { "name": "Florence Welch", "handle": "florence", "styles": ["Boho"] },
+    { "name": "Stevie Nicks", "handle": null, "styles": ["Boho"] },
+    { "name": "Vanessa Hudgens", "handle": "vanessahudgens", "styles": ["Boho"] },
+
+    { "name": "Grace Kelly", "handle": null, "styles": ["Old Money"] },
+    { "name": "Princess Diana", "handle": null, "styles": ["Old Money", "Preppy"] },
+
+    { "name": "Lana Del Rey", "handle": "lanadelrey", "styles": ["Coquette", "Vintage"] },
+    { "name": "Sabrina Carpenter", "handle": "sabrinacarpenter", "styles": ["Coquette"] },
+    { "name": "Sydney Sweeney", "handle": "sydney_sweeney", "styles": ["Coquette"] },
+    { "name": "Dove Cameron", "handle": "dovecameron", "styles": ["Coquette"] }
+  ]
+}

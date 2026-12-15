@@ -8,12 +8,18 @@
 
 /* Begin PBXFileReference section */
 		AB0100000000000000000002 /* OOTD.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OOTD.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AB0100000000000000000010 /* OOTDTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OOTDTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		AB0100000000000000000001 /* OOTD */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = OOTD;
+			sourceTree = "<group>";
+		};
+		AB0100000000000000000011 /* OOTDTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OOTDTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -28,11 +34,30 @@
 		};
 /* End PBXFrameworksBuildPhase section */
 
+/* Begin PBXContainerItemProxy section */
+		AB0100000000000000000016 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AB0100000000000000000009 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB0100000000000000000006;
+			remoteInfo = OOTD;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		AB0100000000000000000017 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB0100000000000000000006 /* OOTD */;
+			targetProxy = AB0100000000000000000016 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin PBXGroup section */
 		AB0100000000000000000004 = {
 			isa = PBXGroup;
 			children = (
 				AB0100000000000000000001 /* OOTD */,
+				AB0100000000000000000011 /* OOTDTests */,
 				AB0100000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +66,7 @@
 			isa = PBXGroup;
 			children = (
 				AB0100000000000000000002 /* OOTD.app */,
+				AB0100000000000000000010 /* OOTDTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -72,6 +98,32 @@
 		};
 /* End PBXNativeTarget section */
 
+/* Begin PBXNativeTarget section */
+		AB0100000000000000000015 /* OOTDTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB010000000000000000001A /* Build configuration list for PBXNativeTarget "OOTDTests" */;
+			buildPhases = (
+				AB0100000000000000000013 /* Sources */,
+				AB0100000000000000000012 /* Frameworks */,
+				AB0100000000000000000014 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AB0100000000000000000017 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AB0100000000000000000011 /* OOTDTests */,
+			);
+			name = OOTDTests;
+			packageProductDependencies = (
+			);
+			productName = OOTDTests;
+			productReference = AB0100000000000000000010 /* OOTDTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
 /* Begin PBXProject section */
 		AB0100000000000000000009 /* Project object */ = {
 			isa = PBXProject;
@@ -82,6 +134,10 @@
 				TargetAttributes = {
 					AB0100000000000000000006 = {
 						CreatedOnToolsVersion = 16.0;
+					};
+					AB0100000000000000000015 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = AB0100000000000000000006;
 					};
 				};
 			};
@@ -100,6 +156,7 @@
 			projectRoot = "";
 			targets = (
 				AB0100000000000000000006 /* OOTD */,
+				AB0100000000000000000015 /* OOTDTests */,
 			);
 		};
 /* End PBXProject section */
@@ -113,6 +170,36 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AB0100000000000000000012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AB0100000000000000000014 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AB0100000000000000000013 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		AB0100000000000000000007 /* Sources */ = {
@@ -256,6 +343,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = OOTD;
 				INFOPLIST_KEY_NSCameraUsageDescription = "OOTD uses the camera so you can photograph a garment and add it to your closet.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "OOTD uses your location to check today's weather for outfit ideas.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "OOTD reads photos you pick so you can add existing garment pictures to your closet.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -288,6 +376,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = OOTD;
 				INFOPLIST_KEY_NSCameraUsageDescription = "OOTD uses the camera so you can photograph a garment and add it to your closet.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "OOTD uses your location to check today's weather for outfit ideas.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "OOTD reads photos you pick so you can add existing garment pictures to your closet.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -308,6 +397,46 @@
 			};
 			name = Release;
 		};
+		AB0100000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8NCB523ZX3;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ootd.sonia.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OOTD.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/OOTD";
+			};
+			name = Debug;
+		};
+		AB0100000000000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8NCB523ZX3;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ootd.sonia.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OOTD.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/OOTD";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -325,6 +454,15 @@
 			buildConfigurations = (
 				AB010000000000000000000E /* Debug */,
 				AB010000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AB010000000000000000001A /* Build configuration list for PBXNativeTarget "OOTDTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB0100000000000000000018 /* Debug */,
+				AB0100000000000000000019 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
