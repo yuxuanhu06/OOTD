@@ -198,7 +198,15 @@ enum OutfitGenerator {
         let bandCombos = weatherBandCombos(garments: garments, weather: weather, config: config)
         let base = bandCombos.isEmpty ? structuralCombos(garments) : bandCombos
         guard !base.isEmpty else { return [] }
-        return applyingPrecipitation(base, garments: garments, weather: weather, config: config)
+        guard shouldLayer(weather, config: config) else { return base }
+        let layered = layeredCombos(garments: garments, weather: weather, config: config)
+        return layered.isEmpty ? base : layered
+    }
+
+    /// Rain, or a daily high at or below the layering line, can take a base layer and a hoodie.
+    private static func shouldLayer(_ weather: DailyWeather, config: StylingConfig) -> Bool {
+        weather.precipitationProbability > config.precipitationOuterwearThreshold
+            || weather.highC <= config.layeringTemperatureMaxC
     }
 
     private static func weatherBandCombos(
@@ -235,31 +243,53 @@ enum OutfitGenerator {
         return combos
     }
 
-    private static func applyingPrecipitation(
-        _ combos: [[Garment]],
+    /// Inner top + hoodie + bottom. Dresses stay a single piece.
+    /// Empty when the closet cannot make that pair, so the caller keeps the one-layer combos.
+    private static func layeredCombos(
         garments: [Garment],
         weather: DailyWeather,
         config: StylingConfig
     ) -> [[Garment]] {
-        guard weather.precipitationProbability > config.precipitationOuterwearThreshold else {
-            return combos
-        }
-        let layers = pool(config.outerwearCategories, in: garments)
-        guard !layers.isEmpty else { return combos }
-        var expanded: [[Garment]] = []
-        for combo in combos {
-            let alreadyLayered = combo.contains {
-                config.outerwearCategories.contains($0.category.rawValue)
-            }
-            if alreadyLayered {
-                expanded.append(combo)
+        let innerNames = ["shortSleeve", "longSleeve"]
+        let band = config.band(forMaximum: weather.highC)
+        let inners: [Garment]
+        let outers: [Garment]
+        let bottoms: [Garment]
+        if let band, let upper = band.requiredSlots.first {
+            let fromBand = pool(upper.filter { innerNames.contains($0) }, in: garments)
+            inners = fromBand.isEmpty ? pool(innerNames, in: garments) : fromBand
+            let bandOuters = pool(upper.filter { config.outerwearCategories.contains($0) }, in: garments)
+            let raining = weather.precipitationProbability > config.precipitationOuterwearThreshold
+            if bandOuters.isEmpty || raining {
+                let anyOuter = pool(config.outerwearCategories, in: garments)
+                outers = anyOuter.isEmpty ? bandOuters : anyOuter
             } else {
-                for layer in layers where !combo.contains(where: { $0.id == layer.id }) {
-                    expanded.append(combo + [layer])
+                outers = bandOuters
+            }
+            let bottomNames = band.requiredSlots.dropFirst().first ?? []
+            bottoms = pool(Array(bottomNames), in: garments)
+        } else {
+            inners = pool(innerNames, in: garments)
+            outers = pool(config.outerwearCategories, in: garments)
+            bottoms = garments.filter { CollageSlotKind.isBottom($0.category) }
+        }
+
+        guard !inners.isEmpty, !outers.isEmpty, !bottoms.isEmpty else { return [] }
+        var combos: [[Garment]] = []
+        for inner in inners {
+            for outer in outers where outer.id != inner.id {
+                for bottom in bottoms {
+                    combos.append([inner, outer, bottom])
                 }
             }
         }
-        return expanded.isEmpty ? combos : expanded
+        guard !combos.isEmpty else { return [] }
+        if let names = band?.onePieceCategories {
+            for piece in pool(names, in: garments) {
+                combos.append([piece])
+            }
+        }
+        return combos
     }
 
     private static func pool(_ names: [String], in garments: [Garment]) -> [Garment] {

@@ -186,8 +186,13 @@ struct CollagePlacement: Equatable, Identifiable {
 }
 
 enum CollageAssignment {
-    /// Two tops on layout 1 or 3, or two tops of the same layer on layout 2, are not placed.
-    /// That case has no slot in the spec.
+    /// One top keeps the card's own layout. Two tops use layout 2, which has both layers.
+    static func layoutID(for garments: [Garment], slotIndex: Int) -> Int {
+        let tops = garments.filter { CollageSlotKind.isTopCategory($0.category) }
+        return tops.count >= 2 ? 2 : slotIndex
+    }
+
+    /// Two tops of the same layer on layout 2 are not placed. That case has no slot in the spec.
     static func placements(
         garments: [Garment],
         layoutID: Int,

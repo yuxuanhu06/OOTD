@@ -69,21 +69,22 @@ struct OutfitCardView: View {
                 inset: layouts.cardInset,
                 widthOverHeight: layouts.canvasWidthOverHeight
             )
+            let layoutID = CollageAssignment.layoutID(for: garments, slotIndex: outfit.slotIndex)
             let placed = CollageAssignment.backToFront(
-                CollageAssignment.placements(garments: garments, layoutID: outfit.slotIndex, file: layouts),
-                layoutID: outfit.slotIndex,
+                CollageAssignment.placements(garments: garments, layoutID: layoutID, file: layouts),
+                layoutID: layoutID,
                 file: layouts
             )
             ZStack(alignment: .topLeading) {
                 ForEach(placed) { piece in
-                    if let slot = layouts.slot(piece.slot, in: outfit.slotIndex) {
+                    if let slot = layouts.slot(piece.slot, in: layoutID) {
                         pieceView(piece, slot: slot, canvas: canvas)
                     }
                 }
                 referenceView(layouts.reference, canvas: canvas)
                 #if DEBUG
                 if CollageDebug.showGuides {
-                    guideOverlay(layouts: layouts, canvas: canvas)
+                    guideOverlay(layouts: layouts, canvas: canvas, layoutID: layoutID)
                 }
                 #endif
             }
@@ -131,8 +132,8 @@ struct OutfitCardView: View {
     }
 
     #if DEBUG
-    private func guideOverlay(layouts: CollageLayoutFile, canvas: CollageCanvas) -> some View {
-        let slots = layouts.slots(for: outfit.slotIndex)
+    private func guideOverlay(layouts: CollageLayoutFile, canvas: CollageCanvas, layoutID: Int) -> some View {
+        let slots = layouts.slots(for: layoutID)
         return ZStack(alignment: .topLeading) {
             Rectangle()
                 .stroke(Color.black.opacity(0.45), lineWidth: 1)

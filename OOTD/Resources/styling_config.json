@@ -1,6 +1,7 @@
 {
   "fallbackTemperatureC": 18,
   "precipitationOuterwearThreshold": 60,
+  "layeringTemperatureMaxC": 20,
   "weights": {
     "likedGarmentBonus": 3.0,
     "likedOutfitBonus": 5.0,

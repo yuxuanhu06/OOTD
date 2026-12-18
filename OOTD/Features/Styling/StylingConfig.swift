@@ -3,6 +3,8 @@ import Foundation
 struct StylingConfig: Decodable, Equatable {
     var fallbackTemperatureC: Double
     var precipitationOuterwearThreshold: Double
+    /// Daily high at or below this, in °C, is cold enough for a base layer plus a hoodie.
+    var layeringTemperatureMaxC: Double
     var weights: Weights
     var temperatureBands: [TemperatureBand]
     var outerwearCategories: [String]
@@ -80,6 +82,7 @@ struct StylingConfig: Decodable, Equatable {
     static let fallback = StylingConfig(
         fallbackTemperatureC: 18,
         precipitationOuterwearThreshold: 60,
+        layeringTemperatureMaxC: 20,
         weights: Weights(
             likedGarmentBonus: 3,
             likedOutfitBonus: 5,

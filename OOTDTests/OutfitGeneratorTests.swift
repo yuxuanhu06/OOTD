@@ -78,10 +78,27 @@ final class OutfitGeneratorTests: XCTestCase {
             piece(.skirt, 7),
             piece(.dress, 8)
         ]
-        assertCategories(generate(closet, high: 4), allowed: ["zipHoodie", "pulloverHoodie", "longSleeve", "pants"])
-        assertCategories(generate(closet, high: 15), allowed: ["pulloverHoodie", "longSleeve", "zipHoodie", "pants", "skirt"])
+        assertLayered(
+            generate(closet, high: 4),
+            closet: closet,
+            allowed: ["zipHoodie", "pulloverHoodie", "longSleeve", "pants"],
+            count: 2
+        )
+        assertLayered(
+            generate(closet, high: 15),
+            closet: closet,
+            allowed: ["pulloverHoodie", "longSleeve", "zipHoodie", "pants", "skirt"],
+            count: 3
+        )
         assertCategories(generate(closet, high: 24), allowed: ["shortSleeve", "longSleeve", "pants", "shorts", "skirt"])
         assertCategories(generate(closet, high: 32), allowed: ["shortSleeve", "shorts", "skirt", "dress"])
+    }
+
+    func testColdWeatherWithoutAHoodieStaysOneLayer() {
+        let closet = [piece(.longSleeve, 2), piece(.pants, 5)]
+        let result = generate(closet, high: 4)
+        XCTAssertEqual(result.outfits.count, 1)
+        XCTAssertEqual(categories(of: result.outfits[0], in: closet), ["longSleeve", "pants"])
     }
 
     func testBandBoundariesFollowTheDailyHigh() {
@@ -286,6 +303,22 @@ final class OutfitGeneratorTests: XCTestCase {
         Set(outfit.garmentIDs.compactMap { id in
             garments.first { $0.id == id }?.category.rawValue
         })
+    }
+
+    private func assertLayered(
+        _ result: OutfitDayResult,
+        closet: [Garment],
+        allowed: Set<String>,
+        count: Int
+    ) {
+        XCTAssertEqual(result.outfits.count, count)
+        for outfit in result.outfits {
+            let names = categories(of: outfit, in: closet)
+            XCTAssertTrue(names.isSubset(of: allowed), "\(names) is outside \(allowed)")
+            XCTAssertTrue(names.contains("longSleeve"))
+            XCTAssertTrue(names.contains("zipHoodie") || names.contains("pulloverHoodie"))
+            XCTAssertEqual(names.count, 3)
+        }
     }
 
     private func assertCategories(_ result: OutfitDayResult, allowed: Set<String>) {

@@ -127,6 +127,18 @@ final class CollageLayoutTests: XCTestCase {
         }
     }
 
+    func testOneTopKeepsItsCardLayoutAndTwoTopsUseLayout2() {
+        let tee = garment(.shortSleeve, 1)
+        let pants = garment(.pants, 2)
+        let hoodie = garment(.zipHoodie, 3)
+        XCTAssertEqual(CollageAssignment.layoutID(for: [tee, pants], slotIndex: 1), 1)
+        XCTAssertEqual(CollageAssignment.layoutID(for: [tee, pants], slotIndex: 2), 2)
+        XCTAssertEqual(CollageAssignment.layoutID(for: [hoodie, pants], slotIndex: 3), 3)
+        XCTAssertEqual(CollageAssignment.layoutID(for: [garment(.dress, 4)], slotIndex: 3), 3)
+        XCTAssertEqual(CollageAssignment.layoutID(for: [tee, hoodie, pants], slotIndex: 1), 2)
+        XCTAssertEqual(CollageAssignment.layoutID(for: [tee, hoodie, pants], slotIndex: 3), 2)
+    }
+
     func testAssignmentPutsPiecesInTheSpecifiedSlots() {
         let top = garment(.shortSleeve, 1)
         let pants = garment(.pants, 2)
